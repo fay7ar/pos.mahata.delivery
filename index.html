@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دليفري صاحبي - توصيل الطلبات</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background-color: #f1f5f9; padding-bottom: 90px; }
+        .nav-item.active { color: #2563eb; }
+        .hidden-section { display: none !important; }
+        .badge-status { font-size: 0.7rem; padding: 2px 10px; border-radius: 20px; font-weight: bold; }
+        .status-pending { background-color: #fef3c7; color: #92400e; }
+        .status-approved { background-color: #dcfce7; color: #166534; }
+        .status-client { background-color: #dbeafe; color: #1e40af; }
+        .status-disabled { background-color: #fee2e2; color: #991b1b; }
+        .msg-me { align-self: flex-start; background-color: #2563eb; color: white; border-radius: 15px 15px 0 15px; }
+        .msg-them { align-self: flex-end; background-color: #e2e8f0; color: #1e293b; border-radius: 15px 15px 15px 0; }
+        .order-card { transition: all 0.3s ease; }
+        .order-card:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .pulse-dot { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+        .driver-info-box { background: linear-gradient(135deg, #1d4ed8, #1e40af); }
+        .status-completed { background-color: #dcfce7; color: #166534; }
+        .auth-tab { transition: all 0.2s ease; }
+        .auth-tab.active { background: #2563eb; color: white; }
+        .auth-tab:not(.active) { background: transparent; color: #64748b; }
+        .otp-input { letter-spacing: 8px; font-size: 1.4rem; text-align: center; font-weight: bold; font-family: monospace; }
+        .step-indicator { transition: all 0.3s ease; }
+        .step-indicator.active { background: #2563eb; color: white; }
+        .step-indicator.done { background: #10b981; color: white; }
+        .password-wrapper { position: relative; }
+        .password-toggle { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; cursor: pointer; }
+        .password-toggle:hover { color: #2563eb; }
+        .driver-photo { width: 76px; height: 76px; object-fit: cover; border-radius: 9999px; }
+    </style>
+</head>
+<body>
+
+    <header class="bg-blue-700 text-white p-4 shadow-md sticky top-0 z-50 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <img src="https://up6.cc/2026/12/179814567186781.png" alt="دليفري صاحبي" class="w-10 h-10 object-contain bg-white rounded-lg p-1">
+            <h1 class="text-xl font-bold">دليفري صاحبي</h1>
+        </div>
+        <div id="userBadgeHeader" class="badge-status"></div>
+    </header>
+
+    <div class="container mx-auto p-4 max-w-2xl">
+
+        <!-- صفحة المصادقة -->
+        <section id="authPage" class="bg-white p-6 rounded-2xl shadow-xl mt-6">
+            <div class="text-center mb-5">
+                <h2 class="text-2xl font-bold text-gray-800">أهلاً بك في دليفري صاحبي</h2>
+                <p class="text-sm text-gray-400 mt-1">توصيل الطلبات من المطاعم والمتاجر</p>
+            </div>
+
+            <div class="hidden flex gap-1 mb-6 bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchAuthTab('login')" id="authTabLogin" class="auth-tab active flex-1 py-2.5 rounded-lg font-bold text-sm">
+                    <i class="fa fa-sign-in-alt ml-1"></i> دخول
+                </button>
+                <button onclick="switchAuthTab('register')" id="authTabRegister" class="auth-tab flex-1 py-2.5 rounded-lg font-bold text-sm">
+                    <i class="fa fa-user-plus ml-1"></i> حساب جديد
+                </button>
+                <button onclick="switchAuthTab('forgot')" id="authTabForgot" class="auth-tab flex-1 py-2.5 rounded-lg font-bold text-sm">
+                    <i class="fa fa-key ml-1"></i> نسيت
+                </button>
+            </div>
+
+            <!-- ═══════════ تسجيل الدخول ═══════════ -->
+            <div id="googleAuthPanel">
+                <div id="googleRolePicker">
+                    <p class="text-center font-bold text-gray-700 mb-3">كيف ستستخدم دليفري صاحبي؟</p>
+                    <div class="grid grid-cols-2 gap-3 mb-5">
+                        <button type="button" onclick="selectGoogleRole('client')" id="googleRoleClient" class="py-4 rounded-xl border-2 border-gray-200 text-gray-500 font-bold transition">🏪 مطعم/متجر</button>
+                        <button type="button" onclick="selectGoogleRole('driver')" id="googleRoleDriver" class="py-4 rounded-xl border-2 border-gray-200 text-gray-500 font-bold transition">🚖 سائق</button>
+                    </div>
+                    <button id="googleSignInBtn" onclick="startGoogleSignIn()" class="w-full bg-white border border-gray-300 text-gray-800 py-3.5 rounded-xl font-bold hover:bg-gray-50 transition flex items-center justify-center gap-3">
+                        <span class="text-xl font-black text-blue-600">G</span> المتابعة باستخدام Google
+                    </button>
+                    <p class="text-center text-xs text-gray-400 mt-3">بعد تسجيل Google سنطلب رقم هاتفك كتابيًا دون رمز تأكيد.</p>
+                </div>
+
+                <div id="googlePhoneStep" class="hidden-section">
+                    <div class="bg-green-50 border border-green-100 rounded-xl p-3 mb-4 text-sm text-green-800">
+                        <i class="fa fa-check-circle ml-1"></i> تم تسجيل الدخول عبر Google. أدخل رقم هاتفك للمتابعة.
+                    </div>
+                    <label for="googlePhone" class="block text-sm font-bold text-gray-700 mb-2">رقم الهاتف</label>
+                    <input type="tel" id="googlePhone" inputmode="tel" placeholder="مثال: 0912345678" class="w-full p-4 border rounded-xl mb-4 outline-none focus:ring-2 ring-blue-500">
+                    <button onclick="continueWithPhone()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition">متابعة</button>
+                </div>
+
+                <!-- خطوة استكمال بيانات السائق -->
+                <div id="driverSignupStep" class="hidden-section mt-4">
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 text-sm text-amber-800">
+                        <i class="fa fa-hourglass-half ml-1"></i> أكمل بيانات السيارة وارفع الصورتين. لن تظهر الرحلات حتى موافقة الإدارة.
+                    </div>
+                    <input id="vehicleModel" type="text" placeholder="نوع السيارة وموديلها" class="w-full p-3 border rounded-xl mb-3">
+                    <input id="vehicleColor" type="text" placeholder="لون السيارة" class="w-full p-3 border rounded-xl mb-3">
+                    <input id="vehiclePlate" type="text" placeholder="رقم لوحة السيارة" class="w-full p-3 border rounded-xl mb-4">
+                    <label class="block text-sm font-bold text-gray-700 mb-2">صورتك الشخصية</label>
+                    <input id="driverPhotoInput" type="file" accept="image/*" onchange="previewDriverImage(this, 'driverPhotoPreview')" class="w-full text-sm mb-2">
+                    <img id="driverPhotoPreview" class="hidden w-24 h-24 object-cover rounded-full mb-4 border">
+                    <label class="block text-sm font-bold text-gray-700 mb-2">صورة السيارة</label>
+                    <input id="carPhotoInput" type="file" accept="image/*" onchange="previewDriverImage(this, 'carPhotoPreview')" class="w-full text-sm mb-2">
+                    <img id="carPhotoPreview" class="hidden w-full max-h-56 object-cover rounded-xl mb-4 border">
+                    <p class="text-xs text-gray-400 mb-4">يمكنك اختيار الصور مباشرة من ذاكرة الهاتف. تُضغط الصور قبل حفظها كـ Base64.</p>
+                    <button onclick="submitDriverApplication()" id="driverSubmitBtn" class="w-full bg-green-600 text-white py-4 rounded-xl font-bold hover:bg-green-700 transition">إرسال طلب السائق للمراجعة</button>
+                </div>
+
+                <!-- خطوة استكمال بيانات المطعم/المتجر -->
+                <div id="storeSignupStep" class="hidden-section mt-4">
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 text-sm text-amber-800">
+                        <i class="fa fa-hourglass-half ml-1"></i> أكمل بيانات المتجر وارفع شعاره. لن يظهر المتجر حتى موافقة الإدارة.
+                    </div>
+                    <input id="storeNameInput" type="text" placeholder="اسم المطعم/المتجر" class="w-full p-3 border rounded-xl mb-3">
+                    <label class="block text-sm font-bold text-gray-700 mb-2">شعار المطعم/المتجر</label>
+                    <input id="storeLogoInput" type="file" accept="image/*" onchange="previewDriverImage(this, 'storeLogoPreview')" class="w-full text-sm mb-2">
+                    <img id="storeLogoPreview" class="hidden w-32 h-32 object-cover rounded-xl mb-4 border">
+                    <p class="text-xs text-gray-400 mb-4">اختر صورة واضحة لشعار متجرك.</p>
+                    <button onclick="submitStoreApplication()" id="storeSubmitBtn" class="w-full bg-green-600 text-white py-4 rounded-xl font-bold hover:bg-green-700 transition">إرسال طلب المتجر للمراجعة</button>
+                </div>
+            </div>
+
+            <!-- ═══════════ تسجيل جديد ═══════════ -->
+            <div id="registerSection" class="hidden-section">
+                <div class="flex items-center justify-center gap-2 mb-5">
+                    <div id="step1Indicator" class="step-indicator active w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold">1</div>
+                    <div class="w-8 h-0.5 bg-gray-200"></div>
+                    <div id="step2Indicator" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold bg-gray-100 text-gray-400">2</div>
+                    <div class="w-8 h-0.5 bg-gray-200"></div>
+                    <div id="step3Indicator" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold bg-gray-100 text-gray-400">3</div>
+                    <div class="w-8 h-0.5 bg-gray-200"></div>
+                    <div id="step4Indicator" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold bg-gray-100 text-gray-400">4</div>
+                </div>
+
+                <div id="regStep1">
+                    <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                        <i class="fa fa-user text-blue-500"></i> بياناتك الأساسية
+                    </h3>
+                    <input type="text" id="regName" placeholder="الاسم الكامل" class="w-full p-4 border rounded-xl mb-3 outline-none focus:ring-2 ring-blue-500">
+                    <input type="tel" id="regPhone" placeholder="رقم الهاتف (مثال: 0912345678)" class="w-full p-4 border rounded-xl mb-4 outline-none focus:ring-2 ring-blue-500">
+                    
+                    <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                        <i class="fa fa-id-card text-blue-500"></i> نوع الحساب
+                    </h3>
+                    <div class="flex gap-3 mb-3">
+                        <button onclick="selectRegRole('client')" id="regRoleClient" class="flex-1 py-4 rounded-xl border-2 font-bold transition-all text-gray-400 border-gray-200">🏪 مطعم/متجر</button>
+                        <button onclick="selectRegRole('driver')" id="regRoleDriver" class="flex-1 py-4 rounded-xl border-2 font-bold transition-all text-gray-400 border-gray-200">🚖 سائق</button>
+                    </div>
+
+                    <!-- حقول المتجر -->
+                    <div id="storeFieldsStep" class="hidden-section mt-3">
+                        <input id="storeName" type="text" placeholder="اسم المطعم/المتجر" class="w-full p-3 border rounded-xl mb-3">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">شعار المطعم/المتجر</label>
+                        <input id="storeLogoInput" type="file" accept="image/*" onchange="previewDriverImage(this, 'storeLogoPreview')" class="w-full text-sm mb-2">
+                        <img id="storeLogoPreview" class="hidden w-24 h-24 object-cover rounded-xl mb-3 border">
+                    </div>
+
+                    <button onclick="validateStep1AndNext()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition mt-4">
+                        <i class="fa fa-arrow-left ml-2"></i> التالي
+                    </button>
+                </div>
+
+                <div id="regStep2" class="hidden-section">
+                    <div class="text-center py-2">
+                        <div class="w-20 h-20 bg-yellow-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fa fa-shield-alt text-yellow-500 text-4xl"></i>
+                        </div>
+                        <h3 class="font-bold text-gray-800 text-lg mb-2">خطوة التحقق الأمني</h3>
+                        <p class="text-sm text-gray-500 mb-5 leading-relaxed">
+                            سيتم إرسال <b>رمز تأكيد</b> إلى رقم الواتساب الخاص بك من قِبل الإدارة.<br>
+                            اضغط على الزر أدناه لطلب الرمز.
+                        </p>
+                        <button onclick="requestRegistrationCode()" id="requestCodeBtn" class="w-full bg-green-600 text-white py-4 rounded-xl font-bold hover:bg-green-700 transition mb-3">
+                            <i class="fa fa-paper-plane ml-2"></i> طلب رمز التأكيد
+                        </button>
+                        <div id="codeRequestedInfo" class="hidden-section bg-blue-50 border border-blue-100 rounded-xl p-3 mb-4 text-xs text-blue-700 text-right">
+                            <p class="font-bold mb-1"><i class="fa fa-check-circle ml-1"></i> تم إرسال طلبك للإدارة</p>
+                            <p>سيصلك الرمز على الواتساب خلال دقائق. إذا تأخر، تواصل مع الإدارة.</p>
+                        </div>
+                    </div>
+                    <button onclick="goToRegisterStep(3)" id="toStep3Btn" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fa fa-arrow-left ml-2"></i> لديّ الرمز، التالي
+                    </button>
+                    <button onclick="goToRegisterStep(1)" class="w-full text-gray-500 py-3 rounded-xl font-bold hover:bg-gray-50 transition mt-2 text-sm">
+                        <i class="fa fa-arrow-right ml-1"></i> رجوع
+                    </button>
+                </div>
+
+                <div id="regStep3" class="hidden-section">
+                    <h3 class="font-bold text-gray-800 mb-2 flex items-center gap-2">
+                        <i class="fa fa-key text-blue-500"></i> أدخل رمز التأكيد
+                    </h3>
+                    <p class="text-xs text-gray-500 mb-4">أدخل الرمز المكوّن من 6 أرقام الذي وصلك عبر واتساب</p>
+                    <input type="text" id="regCode" placeholder="000000" maxlength="6" class="otp-input w-full p-4 border rounded-xl mb-4 outline-none focus:ring-2 ring-blue-500">
+                    <button onclick="verifyRegistrationCodeAndNext()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition">
+                        <i class="fa fa-check-circle ml-2"></i> التحقق من الرمز
+                    </button>
+                    <button onclick="goToRegisterStep(2)" class="w-full text-gray-500 py-3 rounded-xl font-bold hover:bg-gray-50 transition mt-2 text-sm">
+                        <i class="fa fa-arrow-right ml-1"></i> رجوع
+                    </button>
+                </div>
+
+                <div id="regStep4" class="hidden-section">
+                    <div class="text-center mb-4">
+                        <div class="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i class="fa fa-lock text-green-500 text-3xl"></i>
+                        </div>
+                        <h3 class="font-bold text-gray-800 text-lg">تم التحقق بنجاح ✅</h3>
+                        <p class="text-xs text-gray-500 mt-1">الآن عيّن كلمة مرور لحسابك</p>
+                    </div>
+                    <div class="password-wrapper mb-3">
+                        <input type="password" id="regPassword" placeholder="كلمة المرور (6 أحرف على الأقل)" class="w-full p-4 border rounded-xl outline-none focus:ring-2 ring-blue-500">
+                        <i class="fa fa-eye password-toggle" onclick="togglePassword('regPassword', this)"></i>
+                    </div>
+                    <div class="password-wrapper mb-4">
+                        <input type="password" id="regPasswordConfirm" placeholder="تأكيد كلمة المرور" class="w-full p-4 border rounded-xl outline-none focus:ring-2 ring-blue-500">
+                        <i class="fa fa-eye password-toggle" onclick="togglePassword('regPasswordConfirm', this)"></i>
+                    </div>
+                    <button onclick="finalizeRegistration()" class="w-full bg-green-600 text-white py-4 rounded-xl font-bold hover:bg-green-700 transition">
+                        <i class="fa fa-user-check ml-2"></i> إنشاء الحساب
+                    </button>
+                </div>
+            </div>
+
+            <!-- ═══════════ نسيت كلمة المرور ═══════════ -->
+            <div id="forgotSection" class="hidden-section">
+                <div id="forgotStep1">
+                    <div class="bg-amber-50 border border-amber-100 rounded-xl p-3 mb-4 text-xs text-amber-800 flex items-start gap-2">
+                        <i class="fa fa-exclamation-triangle mt-0.5"></i>
+                        <span>أدخل رقم هاتفك المسجل، وسيتم إرسال رمز تحقق إلى واتساب الخاص بك من قِبل الإدارة لتعيين كلمة مرور جديدة.</span>
+                    </div>
+                    <input type="tel" id="forgotPhone" placeholder="رقم الهاتف المسجل" class="w-full p-4 border rounded-xl mb-4 outline-none focus:ring-2 ring-blue-500">
+                    <button onclick="requestPasswordReset()" id="forgotRequestBtn" class="w-full bg-amber-600 text-white py-4 rounded-xl font-bold hover:bg-amber-700 transition mb-3">
+                        <i class="fa fa-paper-plane ml-2"></i> طلب رمز التحقق
+                    </button>
+                    <div id="forgotRequestedInfo" class="hidden-section bg-blue-50 border border-blue-100 rounded-xl p-3 mb-4 text-xs text-blue-700">
+                        <p class="font-bold mb-1"><i class="fa fa-check-circle ml-1"></i> تم إرسال طلبك للإدارة</p>
+                        <p>سيصلك الرمز على الواتساب خلال دقائق.</p>
+                    </div>
+                </div>
+
+                <div id="forgotStep2" class="hidden-section">
+                    <h3 class="font-bold text-gray-800 mb-2 flex items-center gap-2">
+                        <i class="fa fa-key text-blue-500"></i> أدخل رمز التحقق
+                    </h3>
+                    <input type="text" id="forgotCode" placeholder="000000" maxlength="6" class="otp-input w-full p-4 border rounded-xl mb-4 outline-none focus:ring-2 ring-blue-500">
+                    <button onclick="verifyForgotCodeAndNext()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition">
+                        <i class="fa fa-check-circle ml-2"></i> التحقق
+                    </button>
+                    <button onclick="showForgotStep(1)" class="w-full text-gray-500 py-3 rounded-xl font-bold hover:bg-gray-50 transition mt-2 text-sm">
+                        <i class="fa fa-arrow-right ml-1"></i> رجوع
+                    </button>
+                </div>
+
+                <div id="forgotStep3" class="hidden-section">
+                    <div class="text-center mb-4">
+                        <div class="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i class="fa fa-lock text-green-500 text-3xl"></i>
+                        </div>
+                        <h3 class="font-bold text-gray-800 text-lg">تم التحقق ✅</h3>
+                        <p class="text-xs text-gray-500 mt-1">عيّن كلمة مرور جديدة لحسابك</p>
+                    </div>
+                    <div class="password-wrapper mb-3">
+                        <input type="password" id="forgotNewPassword" placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" class="w-full p-4 border rounded-xl outline-none focus:ring-2 ring-blue-500">
+                        <i class="fa fa-eye password-toggle" onclick="togglePassword('forgotNewPassword', this)"></i>
+                    </div>
+                    <div class="password-wrapper mb-4">
+                        <input type="password" id="forgotNewPasswordConfirm" placeholder="تأكيد كلمة المرور" class="w-full p-4 border rounded-xl outline-none focus:ring-2 ring-blue-500">
+                        <i class="fa fa-eye password-toggle" onclick="togglePassword('forgotNewPasswordConfirm', this)"></i>
+                    </div>
+                    <button onclick="finalizePasswordReset()" class="w-full bg-green-600 text-white py-4 rounded-xl font-bold hover:bg-green-700 transition">
+                        <i class="fa fa-save ml-2"></i> حفظ كلمة المرور والدخول
+                    </button>
+                </div>
+            </div>
+
+            <div id="authStatusMessage" class="hidden-section mt-4"></div>
+        </section>
+
+        <!-- الصفحة الرئيسية -->
+        <section id="homePage" class="hidden-section">
+            <div id="clientControls" class="hidden-section bg-white p-5 rounded-2xl shadow-sm mb-5 border-r-4 border-blue-500">
+                <h3 class="font-bold mb-4 text-blue-700 flex items-center gap-2">
+                    <i class="fa fa-utensils"></i> طلب توصيل جديد
+                </h3>
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <input type="text" id="orderFrom" placeholder="اسم المطعم/المتجر" class="p-3 border rounded-xl outline-none focus:ring-2 ring-blue-300 text-sm">
+                    <input type="text" id="orderTo" placeholder="منطقة التوصيل" class="p-3 border rounded-xl outline-none focus:ring-2 ring-blue-300 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <input type="text" id="orderPhone" placeholder="رقم هاتف المستلم" class="p-3 border rounded-xl outline-none focus:ring-2 ring-blue-300 text-sm">
+                    <input type="number" min="0" id="orderPrice" placeholder="قيمة الطلب (د.ل)" class="p-3 border rounded-xl outline-none focus:ring-2 ring-blue-300 text-sm">
+                </div>
+                <textarea id="orderDesc" placeholder="تفاصيل الطلب (الأصناف، العنوان...)" rows="3" class="w-full p-3 border rounded-xl mb-3 outline-none focus:ring-2 ring-blue-300 text-sm resize-none"></textarea>
+                <button onclick="submitOrder()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition">
+                    <i class="fa fa-paper-plane ml-2"></i> نشر الطلب
+                </button>
+                <p class="text-xs text-gray-400 mt-2 text-center">تُراجع الطلبات من الإدارة قبل إرسالها للسائقين.</p>
+            </div>
+
+            <!-- لوحة السائق: النشاط ومكان التواجد -->
+            <div id="driverControls" class="hidden-section bg-white p-5 rounded-2xl shadow-sm mb-5 border-r-4 border-green-500">
+                <h3 class="font-bold mb-4 text-green-700 flex items-center gap-2">
+                    <i class="fa fa-motorcycle"></i> لوحة السائق
+                </h3>
+                <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl mb-3">
+                    <span class="font-bold text-gray-700 text-sm">حالة النشاط</span>
+                    <button id="activityToggle" onclick="toggleDriverActivity()" class="px-4 py-2 rounded-lg font-bold text-sm bg-gray-200 text-gray-600">
+                        <i class="fa fa-power-off ml-1"></i> غير نشط
+                    </button>
+                </div>
+                <label class="block text-sm font-bold text-gray-700 mb-2">مكان التواجد الحالي</label>
+                <select id="driverZone" onchange="saveDriverZone()" class="w-full p-3 border rounded-xl mb-2 outline-none focus:ring-2 ring-green-300 text-sm">
+                    <option value="">اختر المنطقة...</option>
+                </select>
+                <p class="text-xs text-gray-400">تُحدَّث المناطق من لوحة التحكم.</p>
+            </div>
+
+            <div id="waitingMessage" class="hidden-section bg-yellow-50 p-6 rounded-2xl border border-yellow-200 text-center mb-5">
+                <i class="fa fa-hourglass-half text-yellow-500 text-3xl mb-2"></i>
+                <p class="font-bold text-yellow-800">حسابك بانتظار التفعيل</p>
+                <p class="text-sm text-yellow-600 mt-1">ستتمكن من استخدام التطبيق فور موافقة الإدارة.</p>
+            </div>
+
+            <div id="disabledMessage" class="hidden-section bg-red-50 p-6 rounded-2xl border border-red-200 text-center mb-5">
+                <i class="fa fa-ban text-red-500 text-3xl mb-2"></i>
+                <p class="font-bold text-red-800">حسابك معطل</p>
+                <p class="text-sm text-red-600 mt-1">يرجى التواصل مع الإدارة.</p>
+            </div>
+
+            <div class="flex items-center justify-between mb-3">
+                <h3 id="feedTitle" class="font-bold text-gray-600 flex items-center gap-2">
+                    <i class="fa fa-receipt text-blue-400"></i> الطلبات
+                </h3>
+                <div id="searchBar" class="hidden-section">
+                    <input type="text" id="searchInput" oninput="filterOrders()" placeholder="🔍 بحث..." class="p-2 px-3 rounded-lg border text-sm outline-none w-36">
+                </div>
+            </div>
+
+            <div id="mainFeed" class="space-y-4"></div>
+        </section>
+
+        <!-- الملف الشخصي -->
+        <section id="profilePage" class="hidden-section">
+            <div class="bg-white p-8 rounded-3xl shadow-sm text-center">
+                <div class="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600 text-4xl shadow-inner overflow-hidden">
+                    <img id="profileAvatarImage" class="hidden w-full h-full object-cover" alt="الصورة الشخصية">
+                    <i id="profileAvatarIcon" class="fa fa-user-circle"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800" id="profileName"></h2>
+                <div id="userBadgeProfile" class="badge-status inline-block my-2"></div>
+                <p class="text-gray-400 text-sm mb-6 flex items-center justify-center gap-1">
+                    <i class="fa fa-phone text-xs"></i> <span id="profilePhoneNum"></span>
+                </p>
+                <div id="profileStoreDetails" class="hidden text-sm text-gray-600 bg-slate-50 rounded-xl p-3 mb-5 text-right"></div>
+                <div id="profileStoreLogoWrap" class="hidden mb-5">
+                    <img id="profileStoreLogo" class="w-32 h-32 object-cover rounded-2xl border mx-auto" alt="شعار المتجر">
+                </div>
+                <div id="profileVehicleDetails" class="hidden text-sm text-gray-600 bg-slate-50 rounded-xl p-3 mb-5 text-right"></div>
+                <div id="profileCarImageWrap" class="hidden mb-5">
+                    <img id="profileCarImage" class="w-full max-h-64 object-cover rounded-2xl border" alt="صورة السيارة">
+                </div>
+                <hr class="mb-6">
+                <button onclick="logout()" class="w-full text-red-500 font-bold py-3 rounded-xl border border-red-100 hover:bg-red-50 transition">
+                    <i class="fa fa-sign-out ml-2"></i> تسجيل الخروج
+                </button>
+            </div>
+        </section>
+
+        <!-- صندوق الوارد -->
+        <section id="inboxPage" class="hidden-section">
+            <h3 class="font-bold mb-4 text-gray-700 flex items-center gap-2">
+                <i class="fa fa-comments text-blue-400"></i> المحادثات
+            </h3>
+            <div id="inboxList" class="space-y-3"></div>
+        </section>
+
+        <!-- صفحة المحادثة -->
+        <section id="chatPage" class="hidden-section">
+            <button onclick="showPage('inbox')" class="mb-4 text-blue-600 flex items-center gap-2 font-medium">
+                <i class="fa fa-arrow-right"></i> <span id="chatHeaderName">رجوع</span>
+            </button>
+            <div id="chatPartnerInfo" class="hidden-section bg-blue-50 p-3 rounded-xl mb-3 flex items-center gap-3 border border-blue-100">
+                <div class="w-10 h-10 bg-blue-200 rounded-full flex items-center justify-center text-blue-700 font-bold text-lg" id="chatPartnerAvatar"></div>
+                <div>
+                    <p class="font-bold text-gray-800 text-sm" id="chatPartnerName"></p>
+                    <a id="chatPartnerPhone" href="" class="text-blue-600 text-xs flex items-center gap-1">
+                        <i class="fa fa-phone"></i> <span id="chatPartnerPhoneNum"></span>
+                    </a>
+                </div>
+            </div>
+            <div id="chatMessages" class="bg-white p-4 rounded-2xl min-h-64 max-h-96 overflow-y-auto mb-4 flex flex-col gap-2 shadow-inner"></div>
+            <div class="flex gap-2">
+                <input type="text" id="chatInput" onkeypress="if(event.key==='Enter')sendMessage()" placeholder="اكتب رسالة..." class="flex-1 p-3 border rounded-xl outline-none focus:ring-2 ring-blue-300">
+                <button onclick="sendMessage()" class="bg-blue-600 text-white px-5 rounded-xl hover:bg-blue-700 transition">
+                    <i class="fa fa-paper-plane"></i>
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <div id="driverDetailsModal" class="hidden fixed inset-0 z-[70] items-center justify-center p-4">
+        <div onclick="closeDriverDetails()" class="absolute inset-0 bg-slate-950/70"></div>
+        <div class="relative z-10 bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between p-4 border-b">
+                <h3 class="font-bold text-lg text-slate-800">بيانات السائق والسيارة</h3>
+                <button onclick="closeDriverDetails()" class="text-2xl text-slate-400 hover:text-red-500" aria-label="إغلاق">&times;</button>
+            </div>
+            <div id="driverDetailsContent" class="p-4"></div>
+        </div>
+    </div>
+
+    <nav id="bottomNav" class="hidden-section fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around py-3 z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
+        <button onclick="showPage('home')" id="navHome" class="nav-item flex flex-col items-center text-gray-400 transition">
+            <i class="fa fa-home text-xl"></i><span class="text-[10px] mt-1">الرئيسية</span>
+        </button>
+        <button onclick="showPage('inbox')" id="navInbox" class="nav-item flex flex-col items-center text-gray-400 relative transition">
+            <i class="fa fa-comments text-xl"></i><span class="text-[10px] mt-1">المحادثات</span>
+        </button>
+        <button onclick="showPage('profile')" id="navProfile" class="nav-item flex flex-col items-center text-gray-400 transition">
+            <i class="fa fa-user text-xl"></i><span class="text-[10px] mt-1">حسابي</span>
+        </button>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, push, onValue, update, get, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAd2OA4chXvgMXsnv2MVY4u2Cuvzu8b0-s",
+            authDomain: "delivery-sahbi.firebaseapp.com",
+            databaseURL: "https://delivery-sahbi-default-rtdb.firebaseio.com",
+            projectId: "delivery-sahbi",
+            storageBucket: "delivery-sahbi.firebasestorage.app",
+            messagingSenderId: "978847671608",
+            appId: "1:978847671608:web:828052ed889f691bf8cdcd"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const auth = getAuth(app);
+        const googleProvider = new GoogleAuthProvider();
+
+        let currentUser = JSON.parse(localStorage.getItem('sahbi_user'));
+        let selectedRegRole = '';
+        let selectedGoogleRole = '';
+        let googleUser = null;
+        let allOrders = {};
+        const driverProfileCache = {};
+        let activeChatId = null;
+        let activeReceiverId = null;
+        let verifiedPhone = null;
+        let forgotVerifiedPhone = null;
+        let zonesCache = {};
+
+        // ══════════════════════════════════════════
+        // دوال مساعدة
+        // ══════════════════════════════════════════
+
+        window.togglePassword = (inputId, icon) => {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.add('fa-eye');
+                icon.classList.remove('fa-eye-slash');
+            }
+        };
+
+        async function hashPassword(password) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(password + 'sahbi_salt_2024');
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function showAuthMessage(message, type = 'error') {
+            const el = document.getElementById('authStatusMessage');
+            el.classList.remove('hidden-section');
+            el.innerHTML = `<div class="p-3 rounded-xl text-sm font-bold ${type === 'error' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-green-50 text-green-700 border border-green-200'}">${message}</div>`;
+            setTimeout(() => el.classList.add('hidden-section'), 6000);
+        }
+
+        function escapeHtml(value = '') {
+            return String(value).replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
+        }
+
+        // تحميل المناطق
+        function loadZones() {
+            onValue(ref(db, 'zones'), (snap) => {
+                zonesCache = snap.val() || {};
+                const selects = document.querySelectorAll('#driverZoneSelect, #driverZone');
+                selects.forEach(select => {
+                    const currentVal = select.value;
+                    select.innerHTML = '<option value="">اختر المنطقة...</option>';
+                    Object.entries(zonesCache).forEach(([id, z]) => {
+                        select.innerHTML += `<option value="${id}">${escapeHtml(z.name)}</option>`;
+                    });
+                    if (currentVal) select.value = currentVal;
+                });
+                // تحديث عرض منطقة السائق في لوحة التحكم
+                if (currentUser?.role === 'driver' && currentUser.zoneId) {
+                    const dz = document.getElementById('driverZone');
+                    if (dz) dz.value = currentUser.zoneId;
+                }
+            });
+        }
+
+        window.selectGoogleRole = (role) => {
+            selectedGoogleRole = role;
+            ['client', 'driver'].forEach((item) => {
+                const button = document.getElementById('googleRole' + (item === 'client' ? 'Client' : 'Driver'));
+                button.className = item === role
+                    ? 'py-4 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-700 font-bold transition'
+                    : 'py-4 rounded-xl border-2 border-gray-200 text-gray-500 font-bold transition';
+            });
+        };
+
+        window.startGoogleSignIn = async () => {
+            if (!selectedGoogleRole) return alert('اختر مطعماً/متجراً أو سائقاً أولاً.');
+            const button = document.getElementById('googleSignInBtn');
+            button.disabled = true;
+            button.innerHTML = '<i class="fa fa-spinner fa-spin ml-2"></i> جاري فتح Google...';
+            try {
+                const result = await signInWithPopup(auth, googleProvider);
+                googleUser = result.user;
+                const mapping = await get(ref(db, 'google_accounts/' + googleUser.uid));
+                if (mapping.exists()) {
+                    const phone = mapping.val().phone;
+                    const savedUser = await get(ref(db, 'users/' + phone));
+                    if (savedUser.exists()) {
+                        const user = savedUser.val();
+                        user.id = phone;
+                        localStorage.setItem('sahbi_user', JSON.stringify(user));
+                        location.reload();
+                        return;
+                    }
+                }
+                const uidProfile = await get(ref(db, 'users/' + googleUser.uid));
+                if (uidProfile.exists()) {
+                    const user = uidProfile.val();
+                    user.id = googleUser.uid;
+                    localStorage.setItem('sahbi_user', JSON.stringify(user));
+                    location.reload();
+                    return;
+                }
+                document.getElementById('googleRolePicker').classList.add('hidden-section');
+                document.getElementById('googlePhoneStep').classList.remove('hidden-section');
+                document.getElementById('googlePhone').focus();
+            } catch (error) {
+                const message = error.code === 'auth/unauthorized-domain'
+                    ? 'اسم نطاق الصفحة غير مضاف إلى النطاقات المعتمدة في Firebase Authentication.'
+                    : (error.code === 'auth/popup-closed-by-user' ? 'أُغلقت نافذة Google قبل إكمال تسجيل الدخول.' : 'تعذّر تسجيل الدخول عبر Google. تأكد من تفعيل موفر Google في Firebase.');
+                alert(message);
+            } finally {
+                button.disabled = false;
+                button.innerHTML = '<span class="text-xl font-black text-blue-600">G</span> المتابعة باستخدام Google';
+            }
+        };
+
+        window.continueWithPhone = async () => {
+            if (!googleUser) return alert('ابدأ بتسجيل الدخول عبر Google أولًا.');
+            const phone = document.getElementById('googlePhone').value.trim().replace(/\s/g, '');
+            if (!/^09\d{8}$/.test(phone)) return alert('أدخل رقم هاتف صحيحًا بصيغة 0912345678.');
+            try {
+                const existing = await get(ref(db, 'users/' + phone));
+                if (existing.exists()) {
+                    const oldUser = existing.val();
+                    if (oldUser.googleUid === googleUser.uid) {
+                        oldUser.id = phone;
+                        localStorage.setItem('sahbi_user', JSON.stringify(oldUser));
+                        location.reload();
+                        return;
+                    }
+                    return alert('هذا الرقم مرتبط بحساب موجود. سجّل الدخول إلى الحساب المرتبط أو تواصل مع الإدارة.');
+                }
+                const phoneStep = document.getElementById('googlePhoneStep');
+                phoneStep.dataset.phone = phone;
+                phoneStep.classList.add('hidden-section');
+                if (selectedGoogleRole === 'driver') {
+                    document.getElementById('driverSignupStep').classList.remove('hidden-section');
+                } else {
+                    document.getElementById('storeSignupStep').classList.remove('hidden-section');
+                }
+            } catch (error) {
+                alert('تعذّر حفظ رقم الهاتف: ' + error.message);
+            }
+        };
+
+        async function saveGoogleAccount(details) {
+            const phone = details.phone;
+            const userData = {
+                id: phone,
+                name: details.name || googleUser.displayName || (details.role === 'driver' ? 'سائق' : 'متجر'),
+                email: googleUser.email || '',
+                phone,
+                role: details.role,
+                status: details.status,
+                googleUid: googleUser.uid,
+                authProvider: 'google',
+                createdAt: Date.now(),
+                ...details
+            };
+            await set(ref(db, 'users/' + phone), userData);
+            await set(ref(db, 'google_accounts/' + googleUser.uid), { phone });
+            if (details.role === 'driver') {
+                await set(ref(db, 'public_drivers/' + phone), {
+                    name: userData.name,
+                    phone: userData.phone,
+                    status: userData.status,
+                    profilePhotoB64: userData.profilePhotoB64,
+                    carPhotoB64: userData.carPhotoB64,
+                    vehicleModel: userData.vehicleModel,
+                    vehicleColor: userData.vehicleColor,
+                    vehiclePlate: userData.vehiclePlate,
+                    active: false,
+                    zoneId: userData.zoneId || ''
+                });
+            }
+            if (details.role === 'client') {
+                await set(ref(db, 'public_stores/' + phone), {
+                    name: userData.name,
+                    storeName: userData.storeName,
+                    phone: userData.phone,
+                    status: userData.status,
+                    storeLogoB64: userData.storeLogoB64
+                });
+            }
+            localStorage.setItem('sahbi_user', JSON.stringify(userData));
+            location.reload();
+        }
+
+        window.previewDriverImage = (input, previewId) => {
+            const file = input.files?.[0];
+            const image = document.getElementById(previewId);
+            if (!file) return;
+            image.src = URL.createObjectURL(file);
+            image.classList.remove('hidden');
+        };
+
+        async function compressImageToBase64(file) {
+            if (!file || !file.type.startsWith('image/')) throw new Error('اختر ملف صورة صالحًا.');
+            const source = new Image();
+            const objectUrl = URL.createObjectURL(file);
+            try {
+                await new Promise((resolve, reject) => {
+                    source.onload = resolve;
+                    source.onerror = () => reject(new Error('تعذّر فتح الصورة.'));
+                    source.src = objectUrl;
+                });
+                const scale = Math.min(1, 800 / Math.max(source.naturalWidth, source.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(source.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(source.naturalHeight * scale));
+                canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.62);
+                if (dataUrl.length > 240000) throw new Error('حجم الصورة بعد الضغط كبير. اختر صورة أصغر.');
+                return dataUrl;
+            } finally {
+                URL.revokeObjectURL(objectUrl);
+            }
+        }
+
+        // طلب السائق عبر Google
+        window.submitDriverApplication = async () => {
+            if (!googleUser) return alert('سجّل الدخول إلى Google أولًا.');
+            const phone = document.getElementById('googlePhoneStep').dataset.phone;
+            const model = document.getElementById('vehicleModel').value.trim();
+            const color = document.getElementById('vehicleColor').value.trim();
+            const plate = document.getElementById('vehiclePlate').value.trim();
+            const driverFile = document.getElementById('driverPhotoInput').files?.[0];
+            const carFile = document.getElementById('carPhotoInput').files?.[0];
+            if (!phone || !model || !color || !plate || !driverFile || !carFile) {
+                return alert('أكمل بيانات السيارة وارفع صورتك وصورة السيارة.');
+            }
+            const button = document.getElementById('driverSubmitBtn');
+            button.disabled = true;
+            button.innerHTML = '<i class="fa fa-spinner fa-spin ml-2"></i> جاري رفع الصور وإرسال الطلب...';
+            try {
+                const [profilePhotoB64, carPhotoB64] = await Promise.all([
+                    compressImageToBase64(driverFile),
+                    compressImageToBase64(carFile)
+                ]);
+                await saveGoogleAccount({
+                    phone,
+                    role: 'driver',
+                    status: 'pending',
+                    profilePhotoB64,
+                    carPhotoB64,
+                    vehicleModel: model,
+                    vehicleColor: color,
+                    vehiclePlate: plate,
+                    active: false,
+                    zoneId: '',
+                    reviewRequestedAt: Date.now()
+                });
+            } catch (error) {
+                alert('تعذّر إرسال طلب السائق: ' + error.message);
+                button.disabled = false;
+                button.innerText = 'إرسال طلب السائق للمراجعة';
+            }
+        };
+
+        // طلب المتجر عبر Google
+        window.submitStoreApplication = async () => {
+            if (!googleUser) return alert('سجّل الدخول إلى Google أولًا.');
+            const phone = document.getElementById('googlePhoneStep').dataset.phone;
+            const storeName = document.getElementById('storeNameInput').value.trim();
+            const logoFile = document.getElementById('storeLogoInput').files?.[0];
+            if (!phone || !storeName || !logoFile) {
+                return alert('أدخل اسم المتجر وارفع شعاره.');
+            }
+            const button = document.getElementById('storeSubmitBtn');
+            button.disabled = true;
+            button.innerHTML = '<i class="fa fa-spinner fa-spin ml-2"></i> جاري رفع الشعار وإرسال الطلب...';
+            try {
+                const storeLogoB64 = await compressImageToBase64(logoFile);
+                await saveGoogleAccount({
+                    phone,
+                    name: storeName,
+                    role: 'client',
+                    status: 'pending',
+                    storeName,
+                    storeLogoB64,
+                    reviewRequestedAt: Date.now()
+                });
+            } catch (error) {
+                alert('تعذّر إرسال طلب المتجر: ' + error.message);
+                button.disabled = false;
+                button.innerText = 'إرسال طلب المتجر للمراجعة';
+            }
+        };
+
+        // ══════════════════════════════════════════
+        // تبديل تبويبات المصادقة
+        // ══════════════════════════════════════════
+
+        window.switchAuthTab = (tab) => {
+            ['login', 'register', 'forgot'].forEach(t => {
+                document.getElementById(t + 'Section').classList.add('hidden-section');
+                document.getElementById('authTab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.remove('active');
+            });
+            document.getElementById(tab + 'Section').classList.remove('hidden-section');
+            document.getElementById('authTab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+            document.getElementById('authStatusMessage').classList.add('hidden-section');
+            if (tab === 'register') goToRegisterStep(1);
+            if (tab === 'forgot') showForgotStep(1);
+        };
+
+        // ══════════════════════════════════════════
+        // التسجيل الجديد
+        // ══════════════════════════════════════════
+
+        window.selectRegRole = (role) => {
+            selectedRegRole = role;
+            document.getElementById('regRoleClient').className = role === 'client'
+                ? 'flex-1 py-4 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-600 font-bold transition-all'
+                : 'flex-1 py-4 rounded-xl border-2 border-gray-200 text-gray-400 font-bold transition-all';
+            document.getElementById('regRoleDriver').className = role === 'driver'
+                ? 'flex-1 py-4 rounded-xl border-2 border-green-500 bg-green-50 text-green-600 font-bold transition-all'
+                : 'flex-1 py-4 rounded-xl border-2 border-gray-200 text-gray-400 font-bold transition-all';
+            document.getElementById('storeFieldsStep').classList.toggle('hidden-section', role !== 'client');
+        };
+
+        window.goToRegisterStep = (step) => {
+            [1, 2, 3, 4].forEach(s => {
+                document.getElementById('regStep' + s).classList.add('hidden-section');
+                const indicator = document.getElementById('step' + s + 'Indicator');
+                if (indicator) {
+                    indicator.className = 'step-indicator w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ' + 
+                        (s < step ? 'done' : s === step ? 'active' : 'bg-gray-100 text-gray-400');
+                }
+            });
+            document.getElementById('regStep' + step).classList.remove('hidden-section');
+            if (step === 3) setTimeout(() => document.getElementById('regCode')?.focus(), 100);
+            if (step === 4) setTimeout(() => document.getElementById('regPassword')?.focus(), 100);
+        };
+
+        window.validateStep1AndNext = async () => {
+            const name = document.getElementById('regName').value.trim();
+            const phone = document.getElementById('regPhone').value.trim().replace(/\s/g, '');
+
+            if (!name || !phone || !selectedRegRole) {
+                alert('⚠️ الرجاء إدخال الاسم ورقم الهاتف واختيار نوع الحساب');
+                return;
+            }
+            if (!/^09\d{8}$/.test(phone)) {
+                alert('⚠️ رقم الهاتف غير صحيح. استخدم صيغة 0912345678');
+                return;
+            }
+            if (selectedRegRole === 'client') {
+                const storeName = document.getElementById('storeName').value.trim();
+                const logoFile = document.getElementById('storeLogoInput').files?.[0];
+                if (!storeName || !logoFile) {
+                    alert('⚠️ أدخل اسم المطعم/المتجر وارفع شعاره');
+                    return;
+                }
+            }
+
+            const snap = await get(ref(db, 'users/' + phone));
+            if (snap.exists()) {
+                alert('⚠️ هذا الرقم مسجل مسبقاً.\n\nإذا كان لديك حساب، استخدم "تسجيل الدخول" أو "نسيت كلمة المرور".');
+                return;
+            }
+            goToRegisterStep(2);
+        };
+
+        window.requestRegistrationCode = async () => {
+            const name = document.getElementById('regName').value.trim();
+            const phone = document.getElementById('regPhone').value.trim().replace(/\s/g, '');
+
+            const existingSnap = await get(ref(db, 'pending_codes/' + phone));
+            if (existingSnap.exists()) {
+                const existing = existingSnap.val();
+                if (existing.type === 'register' && existing.status === 'pending') {
+                    alert('ℹ️ لديك طلب قيد المراجعة بالفعل. يرجى انتظار وصول الرمز من الإدارة.');
+                    document.getElementById('codeRequestedInfo').classList.remove('hidden-section');
+                    document.getElementById('toStep3Btn').disabled = false;
+                    return;
+                }
+                if (existing.type === 'register' && existing.status === 'approved') {
+                    document.getElementById('codeRequestedInfo').classList.remove('hidden-section');
+                    document.getElementById('toStep3Btn').disabled = false;
+                    alert('ℹ️ الرمز جاهز! تحقق من واتساب ثم اضغط "لديّ الرمز، التالي".');
+                    return;
+                }
+            }
+
+            const btn = document.getElementById('requestCodeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa fa-spinner fa-spin ml-2"></i> جاري الإرسال...';
+            try {
+                await set(ref(db, 'pending_codes/' + phone), {
+                    name, phone, role: selectedRegRole,
+                    type: 'register', status: 'pending',
+                    requestedAt: Date.now()
+                });
+                document.getElementById('codeRequestedInfo').classList.remove('hidden-section');
+                document.getElementById('toStep3Btn').disabled = false;
+                btn.innerHTML = '<i class="fa fa-redo ml-2"></i> إعادة طلب الرمز';
+                btn.disabled = false;
+                alert('✅ تم إرسال طلبك للإدارة!\n\nسيصلك رمز التأكيد على الواتساب قريباً.');
+            } catch (err) {
+                alert('❌ حدث خطأ: ' + err.message);
+                btn.innerHTML = '<i class="fa fa-paper-plane ml-2"></i> طلب رمز التأكيد';
+                btn.disabled = false;
+            }
+        };
+
+        window.verifyRegistrationCodeAndNext = async () => {
+            const phone = document.getElementById('regPhone').value.trim().replace(/\s/g, '');
+            const code = document.getElementById('regCode').value.trim();
+            if (!code || code.length !== 6) {
+                alert('⚠️ الرجاء إدخال رمز مكوّن من 6 أرقام');
+                return;
+            }
+            const snap = await get(ref(db, 'pending_codes/' + phone));
+            if (!snap.exists()) {
+                alert('⚠️ لا يوجد طلب تسجيل لهذا الرقم');
+                return;
+            }
+            const data = snap.val();
+            if (data.status !== 'approved') {
+                alert('⏳ لم يتم الموافقة على طلبك بعد. يرجى انتظار وصول الرمز من الإدارة.');
+                return;
+            }
+            if (data.code !== code) {
+                alert('❌ الرمز غير صحيح. يرجى التأكد من الرمز المرسل عبر واتساب.');
+                return;
+            }
+            verifiedPhone = phone;
+            alert('✅ تم التحقق من الرمز بنجاح!\n\nالخطوة التالية: تعيين كلمة المرور.');
+            goToRegisterStep(4);
+        };
+
+        window.finalizeRegistration = async () => {
+            const password = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regPasswordConfirm').value;
+            const name = document.getElementById('regName').value.trim();
+            const phone = verifiedPhone;
+
+            if (!phone) {
+                alert('⚠️ يجب التحقق من الرمز أولاً');
+                goToRegisterStep(3);
+                return;
+            }
+            if (!password || password.length < 6) {
+                alert('⚠️ كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+                return;
+            }
+            if (password !== confirm) {
+                alert('⚠️ كلمتا المرور غير متطابقتين');
+                return;
+            }
+
+            const passwordHash = await hashPassword(password);
+            const pendingSnap = await get(ref(db, 'pending_codes/' + phone));
+            const pendingData = pendingSnap.exists() ? pendingSnap.val() : {};
+
+            const userData = {
+                id: phone,
+                name: name || pendingData.name || '',
+                phone,
+                role: selectedRegRole || pendingData.role || 'client',
+                passwordHash,
+                status: 'pending',
+                createdAt: Date.now()
+            };
+
+            try {
+                // بيانات المتجر
+                if (userData.role === 'client') {
+                    const storeName = document.getElementById('storeName').value.trim();
+                    const logoFile = document.getElementById('storeLogoInput').files?.[0];
+                    if (!storeName || !logoFile) {
+                        alert('⚠️ أدخل اسم المتجر وارفع شعاره');
+                        return;
+                    }
+                    userData.storeName = storeName;
+                    userData.name = storeName;
+                    userData.storeLogoB64 = await compressImageToBase64(logoFile);
+                }
+
+                await set(ref(db, 'users/' + phone), userData);
+                if (userData.role === 'client') {
+                    await set(ref(db, 'public_stores/' + phone), {
+                        name: userData.name,
+                        storeName: userData.storeName,
+                        phone: userData.phone,
+                        status: 'pending',
+                        storeLogoB64: userData.storeLogoB64
+                    });
+                } else {
+                    await set(ref(db, 'public_drivers/' + phone), {
+                        name: userData.name,
+                        phone: userData.phone,
+                        status: 'pending',
+                        active: false,
+                        zoneId: ''
+                    });
+                }
+                await remove(ref(db, 'pending_codes/' + phone));
+                localStorage.setItem('sahbi_user', JSON.stringify(userData));
+                alert('✅ تم إنشاء حسابك بنجاح!\n\n⏳ حسابك قيد المراجعة. سيتم تفعيله من قِبل الإدارة قريباً.');
+                location.reload();
+            } catch (err) {
+                alert('❌ خطأ: ' + err.message);
+            }
+        };
+
+        // ══════════════════════════════════════════
+        // تسجيل الدخول
+        // ══════════════════════════════════════════
+
+        window.doLogin = async () => {
+            const phone = document.getElementById('loginPhone').value.trim().replace(/\s/g, '');
+            const password = document.getElementById('loginPassword').value;
+            if (!phone || !password) {
+                showAuthMessage('⚠️ الرجاء إدخال رقم الهاتف وكلمة المرور');
+                return;
+            }
+            if (!/^09\d{8}$/.test(phone)) {
+                showAuthMessage('⚠️ رقم الهاتف غير صحيح. استخدم صيغة 0912345678');
+                return;
+            }
+            const userSnap = await get(ref(db, 'users/' + phone));
+            if (!userSnap.exists()) {
+                showAuthMessage('⚠️ هذا الرقم غير مسجل. يرجى إنشاء حساب جديد.');
+                return;
+            }
+            const user = userSnap.val();
+            if (user.status === 'disabled') {
+                showAuthMessage('⚠️ حسابك معطل. يرجى التواصل مع الإدارة.');
+                return;
+            }
+            if (!user.passwordHash) {
+                showAuthMessage('ℹ️ حسابك قديم ولم يتم تعيين كلمة مرور له بعد. يرجى استخدام "نسيت كلمة المرور" لتعيين كلمة مرور.', 'info');
+                setTimeout(() => switchAuthTab('forgot'), 2000);
+                return;
+            }
+            const inputHash = await hashPassword(password);
+            if (user.passwordHash !== inputHash) {
+                showAuthMessage('❌ كلمة المرور غير صحيحة');
+                return;
+            }
+            localStorage.setItem('sahbi_user', JSON.stringify(user));
+            location.reload();
+        };
+
+        // ══════════════════════════════════════════
+        // نسيت كلمة المرور
+        // ══════════════════════════════════════════
+
+        window.showForgotStep = (step) => {
+            [1, 2, 3].forEach(s => document.getElementById('forgotStep' + s).classList.add('hidden-section'));
+            document.getElementById('forgotStep' + step).classList.remove('hidden-section');
+            if (step === 2) setTimeout(() => document.getElementById('forgotCode')?.focus(), 100);
+            if (step === 3) setTimeout(() => document.getElementById('forgotNewPassword')?.focus(), 100);
+        };
+
+        window.requestPasswordReset = async () => {
+            const phone = document.getElementById('forgotPhone').value.trim().replace(/\s/g, '');
+            if (!phone || !/^09\d{8}$/.test(phone)) {
+                alert('⚠️ الرجاء إدخال رقم هاتف صحيح');
+                return;
+            }
+            const userSnap = await get(ref(db, 'users/' + phone));
+            if (!userSnap.exists()) {
+                alert('⚠️ هذا الرقم غير مسجل في النظام');
+                return;
+            }
+            const user = userSnap.val();
+            if (user.status === 'disabled') {
+                alert('⚠️ حسابك معطل. يرجى التواصل مع الإدارة.');
+                return;
+            }
+            const existingSnap = await get(ref(db, 'pending_codes/' + phone));
+            if (existingSnap.exists()) {
+                const existing = existingSnap.val();
+                if (existing.type === 'reset' && existing.status === 'pending') {
+                    alert('ℹ️ لديك طلب إعادة تعيين قيد المراجعة. يرجى انتظار الرمز من الإدارة.');
+                    document.getElementById('forgotRequestedInfo').classList.remove('hidden-section');
+                    showForgotStep(2);
+                    return;
+                }
+                if (existing.type === 'reset' && existing.status === 'approved') {
+                    document.getElementById('forgotRequestedInfo').classList.remove('hidden-section');
+                    showForgotStep(2);
+                    alert('ℹ️ الرمز جاهز! تحقق من واتساب.');
+                    return;
+                }
+            }
+            const btn = document.getElementById('forgotRequestBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa fa-spinner fa-spin ml-2"></i> جاري الإرسال...';
+            try {
+                await set(ref(db, 'pending_codes/' + phone), {
+                    name: user.name, phone, role: user.role,
+                    type: 'reset', status: 'pending',
+                    requestedAt: Date.now()
+                });
+                document.getElementById('forgotRequestedInfo').classList.remove('hidden-section');
+                btn.innerHTML = '<i class="fa fa-redo ml-2"></i> إعادة طلب الرمز';
+                btn.disabled = false;
+                alert('✅ تم إرسال طلبك للإدارة!\nسيصلك رمز التحقق على الواتساب قريباً.');
+                showForgotStep(2);
+            } catch (err) {
+                alert('❌ خطأ: ' + err.message);
+                btn.innerHTML = '<i class="fa fa-paper-plane ml-2"></i> طلب رمز التحقق';
+                btn.disabled = false;
+            }
+        };
+
+        window.verifyForgotCodeAndNext = async () => {
+            const phone = document.getElementById('forgotPhone').value.trim().replace(/\s/g, '');
+            const code = document.getElementById('forgotCode').value.trim();
+            if (!code || code.length !== 6) {
+                alert('⚠️ أدخل رمز مكوّن من 6 أرقام');
+                return;
+            }
+            const snap = await get(ref(db, 'pending_codes/' + phone));
+            if (!snap.exists()) {
+                alert('⚠️ لا يوجد طلب إعادة تعيين لهذا الرقم');
+                return;
+            }
+            const data = snap.val();
+            if (data.type !== 'reset') {
+                alert('⚠️ نوع الطلب غير صحيح');
+                return;
+            }
+            if (data.status !== 'approved') {
+                alert('⏳ لم يتم إصدار الرمز بعد. يرجى الانتظار.');
+                return;
+            }
+            if (data.code !== code) {
+                alert('❌ الرمز غير صحيح');
+                return;
+            }
+            forgotVerifiedPhone = phone;
+            alert('✅ تم التحقق!\nعيّن كلمة المرور الجديدة.');
+            showForgotStep(3);
+        };
+
+        window.finalizePasswordReset = async () => {
+            const password = document.getElementById('forgotNewPassword').value;
+            const confirm = document.getElementById('forgotNewPasswordConfirm').value;
+            const phone = forgotVerifiedPhone;
+            if (!phone) {
+                alert('⚠️ يجب التحقق من الرمز أولاً');
+                showForgotStep(2);
+                return;
+            }
+            if (!password || password.length < 6) {
+                alert('⚠️ كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+                return;
+            }
+            if (password !== confirm) {
+                alert('⚠️ كلمتا المرور غير متطابقتين');
+                return;
+            }
+            const passwordHash = await hashPassword(password);
+            try {
+                await update(ref(db, 'users/' + phone), { passwordHash });
+                await remove(ref(db, 'pending_codes/' + phone));
+                const userSnap = await get(ref(db, 'users/' + phone));
+                const user = userSnap.val();
+                localStorage.setItem('sahbi_user', JSON.stringify(user));
+                alert('✅ تم تعيين كلمة المرور الجديدة وتسجيل الدخول!');
+                location.reload();
+            } catch (err) {
+                alert('❌ خطأ: ' + err.message);
+            }
+        };
+
+        window.logout = async () => {
+            localStorage.removeItem('sahbi_user');
+            try { await signOut(auth); } catch (error) { console.warn('تعذّر إنهاء جلسة Google.', error); }
+            location.reload();
+        };
+
+        // ══════════════════════════════════════════
+        // التنقل والصفحات
+        // ══════════════════════════════════════════
+
+        window.showPage = (page) => {
+            ['homePage', 'inboxPage', 'chatPage', 'profilePage'].forEach(s => document.getElementById(s).classList.add('hidden-section'));
+            document.getElementById(page + 'Page').classList.remove('hidden-section');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const navBtn = document.getElementById('nav' + page.charAt(0).toUpperCase() + page.slice(1));
+            if (navBtn) navBtn.classList.add('active');
+            if (page === 'home') loadOrders();
+            if (page === 'inbox') loadInbox();
+        };
+
+        function updateStatusUI(status, role) {
+            const badges = [document.getElementById('userBadgeHeader'), document.getElementById('userBadgeProfile')];
+            let text = '', cls = '';
+            if (status === 'disabled') { text = 'معطل'; cls = 'status-disabled'; }
+            else if (status === 'pending') { text = role === 'client' ? 'متجر (قيد المراجعة)' : 'سائق (قيد المراجعة)'; cls = 'status-pending'; }
+            else if (role === 'client') { text = 'مطعم/متجر'; cls = 'status-client'; }
+            else { text = 'سائق معتمد'; cls = 'status-approved'; }
+            badges.forEach(b => { if(b) { b.innerText = text; b.className = 'badge-status ' + cls; } });
+
+            const disabledMsg = document.getElementById('disabledMessage');
+            const waitingMsg = document.getElementById('waitingMessage');
+            if (status === 'disabled') {
+                disabledMsg.classList.remove('hidden-section');
+                waitingMsg.classList.add('hidden-section');
+            } else {
+                disabledMsg.classList.add('hidden-section');
+                if (status === 'pending') waitingMsg.classList.remove('hidden-section');
+                else waitingMsg.classList.add('hidden-section');
+            }
+        }
+
+        // ══════════════════════════════════════════
+        // لوحة السائق: النشاط ومكان التواجد
+        // ══════════════════════════════════════════
+
+        window.toggleDriverActivity = async () => {
+            if (!currentUser || currentUser.role !== 'driver') return;
+            const newActive = !currentUser.active;
+            try {
+                await update(ref(db, 'users/' + currentUser.id), { active: newActive });
+                await update(ref(db, 'public_drivers/' + currentUser.id), { active: newActive });
+                currentUser.active = newActive;
+                localStorage.setItem('sahbi_user', JSON.stringify(currentUser));
+                renderDriverControls();
+            } catch (err) { alert('❌ ' + err.message); }
+        };
+
+        window.saveDriverZone = async () => {
+            if (!currentUser || currentUser.role !== 'driver') return;
+            const zoneId = document.getElementById('driverZone').value;
+            try {
+                await update(ref(db, 'users/' + currentUser.id), { zoneId });
+                await update(ref(db, 'public_drivers/' + currentUser.id), { zoneId });
+                currentUser.zoneId = zoneId;
+                localStorage.setItem('sahbi_user', JSON.stringify(currentUser));
+            } catch (err) { alert('❌ ' + err.message); }
+        };
+
+        function renderDriverControls() {
+            const btn = document.getElementById('activityToggle');
+            if (!btn) return;
+            if (currentUser.active) {
+                btn.className = 'px-4 py-2 rounded-lg font-bold text-sm bg-green-500 text-white';
+                btn.innerHTML = '<i class="fa fa-check-circle ml-1"></i> نشط';
+            } else {
+                btn.className = 'px-4 py-2 rounded-lg font-bold text-sm bg-gray-200 text-gray-600';
+                btn.innerHTML = '<i class="fa fa-power-off ml-1"></i> غير نشط';
+            }
+            const dz = document.getElementById('driverZone');
+            if (dz) dz.value = currentUser.zoneId || '';
+        }
+
+        // ══════════════════════════════════════════
+        // الطلبات (المتجر ينشرها -> تذهب للإدارة)
+        // ══════════════════════════════════════════
+
+        window.submitOrder = () => {
+            if (currentUser.status === 'disabled') { alert('⚠️ حسابك معطل.'); return; }
+            if (currentUser.role !== 'client') { alert('⚠️ فقط المطاعم/المتاجر تنشر الطلبات.'); return; }
+            const from = document.getElementById('orderFrom').value.trim();
+            const to = document.getElementById('orderTo').value.trim();
+            const phone = document.getElementById('orderPhone').value.trim();
+            const price = document.getElementById('orderPrice').value.trim();
+            const desc = document.getElementById('orderDesc').value.trim();
+            if (!from || !to || !phone || !price) {
+                return alert('أدخل اسم المتجر، منطقة التوصيل، رقم المستلم، وقيمة الطلب.');
+            }
+            push(ref(db, 'orders'), {
+                clientId: currentUser.id,
+                clientName: currentUser.name,
+                clientPhone: currentUser.phone,
+                storeName: currentUser.storeName || from,
+                storeLogoB64: currentUser.storeLogoB64 || '',
+                from, to, receiverPhone: phone, price, desc: desc || '',
+                status: 'pending_review', // بانتظار موافقة الإدارة
+                driverId: null, driverName: null, driverPhone: null,
+                time: Date.now(), completed: false, cancelled: false
+            }).then(() => {
+                document.getElementById('orderFrom').value = '';
+                document.getElementById('orderTo').value = '';
+                document.getElementById('orderPhone').value = '';
+                document.getElementById('orderPrice').value = '';
+                document.getElementById('orderDesc').value = '';
+                alert('✅ تم نشر الطلب! سيتم مراجعته من الإدارة قبل إرساله للسائقين.');
+            });
+        };
+
+        window.openDriverDetails = async (orderId) => {
+            const order = allOrders[orderId];
+            if (!order?.driverId) return;
+            let driver = { ...(driverProfileCache[order.driverId] || {}) };
+            try {
+                const userSnapshot = await get(ref(db, 'public_drivers/' + order.driverId));
+                if (userSnapshot.exists()) {
+                    driver = { ...userSnapshot.val(), ...driver, ...(order.driverProfile || {}) };
+                    driverProfileCache[order.driverId] = driver;
+                }
+            } catch (error) {
+                console.warn('تعذّر تحميل تفاصيل السائق.', error);
+            }
+            const name = escapeHtml(order.driverName || driver.name || 'السائق');
+            const phone = escapeHtml(order.driverPhone || driver.phone || '');
+            const model = escapeHtml(driver.vehicleModel || 'غير مذكور');
+            const color = escapeHtml(driver.vehicleColor || 'غير مذكور');
+            const plate = escapeHtml(driver.vehiclePlate || 'غير مذكور');
+            const zoneName = driver.zoneId && zonesCache[driver.zoneId] ? escapeHtml(zonesCache[driver.zoneId].name) : '';
+            document.getElementById('driverDetailsContent').innerHTML = `
+                <div class="text-center mb-4">
+                    ${driver.profilePhotoB64 ? `<img src="${driver.profilePhotoB64}" alt="صورة ${name}" class="w-28 h-28 rounded-full object-cover mx-auto border-4 border-blue-100 shadow">` : '<div class="w-28 h-28 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-4xl text-slate-400"><i class="fa fa-user"></i></div>'}
+                    <h4 class="font-bold text-xl mt-3">${name}</h4>
+                    <a href="tel:${phone}" class="text-blue-600 text-sm"><i class="fa fa-phone ml-1"></i>${phone}</a>
+                </div>
+                ${driver.carPhotoB64 ? `<img src="${driver.carPhotoB64}" alt="صورة سيارة السائق" class="w-full max-h-72 object-cover rounded-xl mb-4 border">` : '<div class="bg-slate-100 rounded-xl p-6 text-center text-slate-400 mb-4">لم تُرفق صورة السيارة</div>'}
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+                    <div class="bg-slate-50 rounded-xl p-3"><span class="block text-xs text-slate-400">السيارة</span><b>${model}</b></div>
+                    <div class="bg-slate-50 rounded-xl p-3"><span class="block text-xs text-slate-400">اللون</span><b>${color}</b></div>
+                    <div class="bg-slate-50 rounded-xl p-3"><span class="block text-xs text-slate-400">رقم اللوحة</span><b>${plate}</b></div>
+                </div>
+                ${zoneName ? `<div class="mt-2 text-sm bg-green-50 rounded-xl p-3 text-green-800"><b>مكان التواجد:</b> ${zoneName}</div>` : ''}
+                <div class="mt-4 text-sm text-slate-600 bg-blue-50 rounded-xl p-3">
+                    <b class="block text-blue-800 mb-1">تفاصيل الطلب</b>
+                    ${escapeHtml(order.from)} ← ${escapeHtml(order.to)}<br>
+                    ${order.price} د.ل · المستلم: ${escapeHtml(order.receiverPhone || '')}
+                </div>`;
+            const modal = document.getElementById('driverDetailsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.chatWithDriver = (orderId) => {
+            const order = allOrders[orderId];
+            if (order?.driverId) openChat(order.driverId, order.driverName || 'السائق', order.driverPhone || '');
+        };
+
+        window.chatWithPassenger = (orderId) => {
+            const order = allOrders[orderId];
+            if (order?.clientId) openChat(order.clientId, order.clientName || 'المتجر', order.clientPhone || '');
+        };
+
+        window.loadDriverPreview = async (orderId, driverId) => {
+            const target = document.getElementById('driverPreview-' + orderId);
+            if (!target) return;
+            let driver = driverProfileCache[driverId];
+            if (!driver) {
+                try {
+                    const snapshot = await get(ref(db, 'public_drivers/' + driverId));
+                    driver = snapshot.val() || {};
+                    driverProfileCache[driverId] = driver;
+                } catch (error) {
+                    target.innerHTML = '<span class="text-xs text-yellow-100">تعذّر تحميل صور السائق</span>';
+                    return;
+                }
+            }
+            const currentTarget = document.getElementById('driverPreview-' + orderId);
+            if (!currentTarget) return;
+            currentTarget.innerHTML = `
+                <div class="flex items-center gap-3">
+                    ${driver.profilePhotoB64 ? `<img src="${driver.profilePhotoB64}" alt="صورة السائق" class="w-14 h-14 rounded-full object-cover border-2 border-white/70">` : '<div class="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center"><i class="fa fa-user"></i></div>'}
+                    <div class="min-w-0"><p class="font-bold text-lg">${escapeHtml(driver.name || 'السائق')}</p>
+                    <p class="text-xs text-blue-100 mt-1">${escapeHtml(driver.vehicleModel || 'عرض بيانات السائق والسيارة')}</p></div>
+                    ${driver.carPhotoB64 ? `<img src="${driver.carPhotoB64}" alt="صورة السيارة" class="w-16 h-12 rounded-lg object-cover border border-white/60">` : ''}
+                </div>`;
+        };
+
+        window.closeDriverDetails = () => {
+            const modal = document.getElementById('driverDetailsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.completeOrder = async (orderId) => {
+            if (!confirm('هل أنت متأكد من إكمال المهمة؟')) return;
+            await update(ref(db, 'orders/' + orderId), { completed: true, status: 'completed', completedAt: Date.now() });
+            alert('✅ تم إكمال المهمة!');
+        };
+
+        window.cancelOrder = async (orderId) => {
+            if (!confirm('إلغاء المهمة؟ ستعود الطلب متاحاً لسائقين آخرين.')) return;
+            await update(ref(db, 'orders/' + orderId), {
+                status: 'open', driverId: null, driverName: null, driverPhone: null, cancelled: true
+            });
+            alert('🔄 تم إلغاء المهمة.');
+        };
+
+        window.cancelOrderByClient = async (orderId) => {
+            if (!confirm('هل تريد إلغاء طلبك؟')) return;
+            await remove(ref(db, 'orders/' + orderId));
+            alert('🗑️ تم الإلغاء.');
+        };
+
+        function loadOrders() {
+            onValue(ref(db, 'orders'), (snapshot) => {
+                allOrders = snapshot.val() || {};
+                renderOrders(allOrders);
+            });
+        }
+
+        window.filterOrders = () => {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            renderOrders(allOrders, q);
+        };
+
+        function renderOrders(data, query = "") {
+            const feed = document.getElementById('mainFeed');
+            feed.innerHTML = '';
+            let count = 0;
+
+            for (let id in data) {
+                const o = data[id];
+                // المتجر يرى طلباته فقط
+                if (currentUser.role === 'client') {
+                    if (o.clientId !== currentUser.id) continue;
+                } else {
+                    // السائق يرى الطلبات المعتمدة المفتوحة + طلباته المقبولة
+                    if (o.status === 'open' && o.zoneId && currentUser.zoneId && o.zoneId !== currentUser.zoneId) continue;
+                    if (o.status !== 'open' && o.driverId !== currentUser.id) continue;
+                    if (o.status === 'open' && currentUser.status !== 'approved') continue;
+                    if (o.status === 'pending_review') continue;
+                }
+                if (query && !(o.from.toLowerCase().includes(query) || o.to.toLowerCase().includes(query))) continue;
+
+                count++;
+                const isDriver = currentUser.role === 'driver';
+                const isOpen = o.status === 'open';
+                const isAccepted = o.status === 'accepted' && o.driverId === currentUser.id;
+                const isCompleted = o.completed === true;
+                const isPendingReview = o.status === 'pending_review';
+
+                let actionBtn = '';
+                if (isDriver && isOpen && currentUser.status === 'approved') {
+                    actionBtn = `<button onclick="acceptOrder('${id}')" class="bg-green-600 text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-green-700 transition flex items-center gap-2"><i class="fa fa-check"></i> قبول الطلب</button>`;
+                } else if (isDriver && isAccepted) {
+                    actionBtn = `<div class="flex gap-2 flex-wrap">
+                        <button onclick="completeOrder('${id}')" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-emerald-700 transition flex items-center gap-1"><i class="fa fa-check-circle"></i> إكمال</button>
+                        <button onclick="cancelOrder('${id}')" class="bg-red-500 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-red-600 transition flex items-center gap-1"><i class="fa fa-times"></i> إلغاء</button>
+                    </div>`;
+                } else if (!isDriver && isPendingReview) {
+                    actionBtn = `<span class="text-xs text-amber-700 font-bold bg-amber-50 px-3 py-2 rounded-lg flex items-center gap-1"><i class="fa fa-hourglass-half"></i> بانتظار موافقة الإدارة</span>`;
+                } else if (!isDriver && isOpen) {
+                    actionBtn = `<span class="text-xs text-yellow-700 font-bold bg-yellow-50 px-3 py-2 rounded-lg flex items-center gap-1"><i class="fa fa-clock pulse-dot"></i> بانتظار سائق</span>`;
+                } else if (!isDriver && isCompleted) {
+                    actionBtn = `<span class="text-xs text-green-700 font-bold bg-green-50 px-3 py-2 rounded-lg flex items-center gap-1"><i class="fa fa-check-circle"></i> ✅ مكتمل</span>`;
+                }
+
+                let driverInfo = '';
+                if (!isDriver && o.status === 'accepted' && o.driverName) {
+                    const driverProfile = { ...(driverProfileCache[o.driverId] || {}), ...(o.driverProfile || {}) };
+                    driverInfo = `<div class="driver-info-box text-white p-4 rounded-xl mt-3">
+                        <p class="text-xs opacity-80 mb-3"><i class="fa fa-check-circle text-green-300"></i> سائق الطلب</p>
+                        <div class="flex items-center gap-3">
+                            <button type="button" onclick="openDriverDetails('${id}')" class="flex-1 min-w-0 text-right">
+                                <div id="driverPreview-${id}">
+                                    ${driverProfile.profilePhotoB64 ? `<div class="flex items-center gap-3"><img src="${driverProfile.profilePhotoB64}" alt="صورة ${escapeHtml(o.driverName)}" class="w-14 h-14 rounded-full object-cover border-2 border-white/70"><div class="min-w-0"><p class="font-bold text-lg">${escapeHtml(o.driverName)}</p><p class="text-xs text-blue-100 mt-1">${escapeHtml(driverProfile.vehicleModel || 'السائق والسيارة')}</p></div>${driverProfile.carPhotoB64 ? `<img src="${driverProfile.carPhotoB64}" alt="صورة السيارة" class="w-16 h-12 rounded-lg object-cover border border-white/60">` : ''}</div>` : `<div class="flex items-center gap-3"><div class="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center"><i class="fa fa-spinner fa-spin"></i></div><div><p class="font-bold text-lg">${escapeHtml(o.driverName)}</p><p class="text-xs text-blue-100 mt-1">جاري تحميل صور السائق</p></div></div>`}
+                                </div>
+                                <span class="text-yellow-200 text-xs underline mt-2 inline-block">عرض التفاصيل والصور كاملة</span>
+                            </button>
+                            <div class="flex flex-col gap-2">
+                                <a href="tel:${escapeHtml(o.driverPhone || '')}" class="bg-white/15 text-white px-3 py-2 rounded-lg text-xs font-bold"><i class="fa fa-phone ml-1"></i> اتصال</a>
+                                <button onclick="chatWithDriver('${id}')" class="bg-white text-blue-700 px-3 py-2 rounded-lg text-xs font-bold"><i class="fa fa-comments ml-1"></i> مراسلة</button>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                let acceptedDetails = '';
+                if (isDriver && isAccepted) {
+                    acceptedDetails = `<div class="bg-blue-50 p-4 rounded-xl mt-3 border border-blue-100">
+                        <p class="text-sm font-bold text-blue-800 flex items-center gap-2 mb-2"><i class="fa fa-info-circle"></i> تفاصيل الطلب</p>
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div><span class="text-gray-500">من:</span> <span class="font-bold">${escapeHtml(o.from)}</span></div>
+                            <div><span class="text-gray-500">إلى:</span> <span class="font-bold">${escapeHtml(o.to)}</span></div>
+                            <div><span class="text-gray-500">القيمة:</span> <span class="font-bold text-green-600">${o.price} د.ل</span></div>
+                            <div><span class="text-gray-500">المستلم:</span> <span class="font-bold">${escapeHtml(o.receiverPhone || '')}</span></div>
+                        </div>
+                        ${o.desc ? `<p class="text-xs text-gray-600 mt-2 bg-white p-2 rounded-lg"><i class="fa fa-file-text ml-1 text-gray-400"></i>${escapeHtml(o.desc)}</p>` : ''}
+                        <button onclick="chatWithPassenger('${id}')" class="mt-3 w-full bg-blue-600 text-white py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition flex items-center justify-center gap-2"><i class="fa fa-comments"></i> مراسلة المتجر</button>
+                    </div>`;
+                }
+
+                let cancelBtn = '';
+                if (!isDriver && (isPendingReview || isOpen || o.status === 'accepted') && !isCompleted) {
+                    cancelBtn = `<button onclick="cancelOrderByClient('${id}')" class="text-red-500 text-xs font-bold hover:underline flex items-center gap-1"><i class="fa fa-trash"></i> إلغاء</button>`;
+                }
+
+                const storeLogoHtml = o.storeLogoB64 ? `<img src="${o.storeLogoB64}" alt="شعار المتجر" class="w-10 h-10 rounded-lg object-cover border">` : `<div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600"><i class="fa fa-store"></i></div>`;
+
+                feed.innerHTML += `<div class="order-card bg-white p-4 rounded-2xl shadow-sm border ${isCompleted ? 'border-green-200' : 'border-gray-100'}">
+                    <div class="flex items-start gap-3 mb-3">
+                        ${storeLogoHtml}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-start gap-2">
+                                <p class="font-bold text-gray-800 text-sm truncate">${escapeHtml(o.storeName || o.clientName || '')}</p>
+                                <span class="text-green-600 font-bold text-lg whitespace-nowrap">${o.price} د.ل</span>
+                            </div>
+                            <div class="flex items-center gap-2 font-bold text-gray-600 flex-wrap text-xs mt-1">
+                                <span class="text-blue-600">${escapeHtml(o.from)}</span><i class="fa fa-arrow-left text-[10px] text-gray-300"></i><span>${escapeHtml(o.to)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 mb-3">
+                        <span><i class="fa fa-phone ml-1 text-blue-400"></i>${escapeHtml(o.receiverPhone || '')}</span>
+                    </div>
+                    ${o.desc ? `<p class="text-xs text-gray-500 mb-3 bg-gray-50 p-2 rounded-lg"><i class="fa fa-info-circle ml-1 text-gray-400"></i>${escapeHtml(o.desc)}</p>` : ''}
+                    <div class="flex items-center justify-between border-t pt-3 mt-1">
+                        <span class="text-xs text-gray-400 flex items-center gap-1"><i class="fa fa-clock text-gray-300"></i>${new Date(o.time || Date.now()).toLocaleString('ar-LY')}</span>
+                        <div class="flex items-center gap-2">${cancelBtn}${actionBtn}</div>
+                    </div>
+                    ${driverInfo}${acceptedDetails}
+                    ${isCompleted && !isDriver ? `<div class="mt-3 p-3 bg-green-50 rounded-xl border border-green-200 text-center text-green-700 text-sm font-bold"><i class="fa fa-check-circle ml-1"></i> تم إكمال الطلب</div>` : ''}
+                </div>`;
+                if (!isDriver && o.status === 'accepted' && o.driverId) {
+                    loadDriverPreview(id, o.driverId);
+                }
+            }
+
+            if (count === 0) {
+                let msg = currentUser.role === 'driver' ? 'لا توجد طلبات متاحة' : 'لم تنشر أي طلبات بعد';
+                feed.innerHTML = `<div class="text-center py-16 text-gray-400"><i class="fa fa-box-open text-4xl mb-3 text-gray-300 block"></i><p>${msg}</p></div>`;
+            }
+        }
+
+        // ══════════════════════════════════════════
+        // المحادثات
+        // ══════════════════════════════════════════
+
+        window.openChat = (receiverId, receiverName, receiverPhone = '') => {
+            activeReceiverId = receiverId;
+            activeChatId = currentUser.id < receiverId ? `${currentUser.id}_${receiverId}` : `${receiverId}_${currentUser.id}`;
+            document.getElementById('chatHeaderName').innerText = receiverName;
+            const partnerInfo = document.getElementById('chatPartnerInfo');
+            if (receiverPhone) {
+                partnerInfo.classList.remove('hidden-section');
+                document.getElementById('chatPartnerAvatar').innerText = receiverName[0];
+                document.getElementById('chatPartnerName').innerText = receiverName;
+                document.getElementById('chatPartnerPhoneNum').innerText = receiverPhone;
+                document.getElementById('chatPartnerPhone').href = 'tel:' + receiverPhone;
+            } else partnerInfo.classList.add('hidden-section');
+            showPage('chat');
+            document.getElementById('chatMessages').innerHTML = '<p class="text-center text-gray-400 text-sm py-4">جاري التحميل...</p>';
+            onValue(ref(db, `chats/${activeChatId}/messages`), (snapshot) => renderMessages(snapshot.val()));
+            update(ref(db, `chats/${activeChatId}/metadata`), {
+                [`name_${currentUser.id}`]: currentUser.name,
+                [`phone_${currentUser.id}`]: currentUser.phone,
+                [`name_${receiverId}`]: receiverName,
+                [`phone_${receiverId}`]: receiverPhone,
+                lastUpdate: Date.now()
+            });
+        };
+
+        window.sendMessage = () => {
+            const text = document.getElementById('chatInput').value.trim();
+            if (!text || !activeChatId) return;
+            push(ref(db, `chats/${activeChatId}/messages`), {
+                senderId: currentUser.id, senderName: currentUser.name, text, timestamp: Date.now()
+            });
+            update(ref(db, `chats/${activeChatId}/metadata`), { lastMessage: text, lastUpdate: Date.now() });
+            document.getElementById('chatInput').value = '';
+        };
+
+        function renderMessages(msgs) {
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = '';
+            if (!msgs) { container.innerHTML = '<p class="text-center text-gray-400 text-sm py-6">ابدأ المحادثة 👋</p>'; return; }
+            for (let id in msgs) {
+                const m = msgs[id];
+                const isMe = m.senderId === currentUser.id;
+                container.innerHTML += `<div class="max-w-[78%] p-3 ${isMe ? 'msg-me' : 'msg-them shadow-sm'}"><p class="text-sm leading-relaxed">${escapeHtml(m.text)}</p></div>`;
+            }
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function loadInbox() {
+            const inboxList = document.getElementById('inboxList');
+            inboxList.innerHTML = '<p class="text-center text-gray-400 py-8">جاري التحميل...</p>';
+            onValue(ref(db, 'chats'), (snapshot) => {
+                const chats = snapshot.val();
+                inboxList.innerHTML = '';
+                let hasChats = false;
+                for (let chatId in chats) {
+                    if (!chatId.includes(currentUser.id)) continue;
+                    hasChats = true;
+                    const meta = chats[chatId].metadata || {};
+                    const ids = chatId.split('_');
+                    const otherId = ids[0] === currentUser.id ? ids[1] : ids[0];
+                    const otherName = meta[`name_${otherId}`] || 'مستخدم';
+                    const otherPhone = meta[`phone_${otherId}`] || '';
+                    inboxList.innerHTML += `<div onclick="openChat('${otherId}', '${otherName}', '${otherPhone}')" class="bg-white p-4 rounded-2xl flex items-center gap-3 shadow-sm border border-gray-100 active:scale-95 transition-transform cursor-pointer">
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-lg">${otherName[0]}</div>
+                        <div class="flex-1 min-w-0"><h4 class="font-bold text-gray-800">${escapeHtml(otherName)}</h4><p class="text-xs text-gray-400 truncate">${escapeHtml(meta.lastMessage || 'ابدأ المحادثة')}</p></div>
+                        <i class="fa fa-chevron-left text-gray-300 text-xs"></i>
+                    </div>`;
+                }
+                if (!hasChats) inboxList.innerHTML = '<div class="text-center py-16 text-gray-400"><i class="fa fa-comments text-4xl mb-3 text-gray-300 block"></i><p>لا توجد محادثات</p></div>';
+            });
+        }
+
+        // ══════════════════════════════════════════
+        // التهيئة
+        // ══════════════════════════════════════════
+
+        if (currentUser) {
+            document.getElementById('authPage').classList.add('hidden-section');
+            document.getElementById('bottomNav').classList.remove('hidden-section');
+            document.getElementById('profileName').innerText = currentUser.name;
+            document.getElementById('profilePhoneNum').innerText = currentUser.phone;
+            loadZones();
+
+            onValue(ref(db, 'users/' + currentUser.id), (snapshot) => {
+                const data = snapshot.val();
+                if (!data) return;
+                currentUser = data;
+                localStorage.setItem('sahbi_user', JSON.stringify(data));
+                updateStatusUI(data.status, data.role);
+
+                if (data.role === 'driver') {
+                    document.getElementById('feedTitle').innerText = "الطلبات المتاحة";
+                    document.getElementById('driverControls').classList.remove('hidden-section');
+                    renderDriverControls();
+                    const profilePhoto = document.getElementById('profileAvatarImage');
+                    const profileIcon = document.getElementById('profileAvatarIcon');
+                    if (data.profilePhotoB64) {
+                        profilePhoto.src = data.profilePhotoB64;
+                        profilePhoto.classList.remove('hidden');
+                        profileIcon.classList.add('hidden');
+                    }
+                    if (data.vehicleModel || data.vehiclePlate || data.vehicleColor) {
+                        document.getElementById('profileVehicleDetails').innerHTML =
+                            `<b>السيارة:</b> ${escapeHtml(data.vehicleModel || '—')} · <b>اللون:</b> ${escapeHtml(data.vehicleColor || '—')} · <b>اللوحة:</b> ${escapeHtml(data.vehiclePlate || '—')}`;
+                        document.getElementById('profileVehicleDetails').classList.remove('hidden');
+                    }
+                    if (data.carPhotoB64) {
+                        document.getElementById('profileCarImage').src = data.carPhotoB64;
+                        document.getElementById('profileCarImageWrap').classList.remove('hidden');
+                    }
+                } else {
+                    document.getElementById('clientControls').classList.toggle('hidden-section', data.status !== 'approved');
+                    document.getElementById('searchBar').classList.remove('hidden-section');
+                    document.getElementById('feedTitle').innerText = "طلباتي";
+                    if (data.storeName || data.storeLogoB64) {
+                        document.getElementById('profileStoreDetails').innerHTML =
+                            `<b>المتجر:</b> ${escapeHtml(data.storeName || '—')}`;
+                        document.getElementById('profileStoreDetails').classList.remove('hidden');
+                    }
+                    if (data.storeLogoB64) {
+                        document.getElementById('profileStoreLogo').src = data.storeLogoB64;
+                        document.getElementById('profileStoreLogoWrap').classList.remove('hidden');
+                    }
+                }
+            });
+            showPage('home');
+        } else {
+            loadZones();
+        }
+    </script>
+</body>
+</html>
