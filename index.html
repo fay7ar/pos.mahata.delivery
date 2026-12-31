@@ -151,7 +151,9 @@
                             <option value="">-- اختر المنطقة --</option>
                         </select>
                         <div id="storeLogoUploadSection" class="hidden-section">
-                            <label class="block text-sm font-bold text-gray-700 mb-2">شعار المطعم/المتجر (اختياري)</label>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">اسم المتجر/المطعم *</label>
+                            <input id="storeNameInput" type="text" placeholder="مثال: مطعم النخيل" class="w-full p-4 border rounded-xl mb-3 outline-none focus:ring-2 ring-blue-500">
+                            <label class="block text-sm font-bold text-gray-700 mb-2">شعار المتجر/المطعم (اختياري)</label>
                             <input id="storeLogoInput" type="file" accept="image/*" onchange="previewStoreLogo(this)" class="w-full text-sm mb-2">
                             <img id="storeLogoPreviewReg" class="hidden w-24 h-24 object-contain rounded-xl mb-3 border">
                         </div>
@@ -308,9 +310,6 @@
                 <div class="bg-indigo-50 text-indigo-700 p-3 rounded-xl mb-4 text-sm font-bold flex items-center gap-2">
                     <i class="fa fa-map-marker-alt"></i> منطقتك: <span id="clientAreaName">—</span>
                 </div>
-
-                <label class="block text-sm font-bold text-gray-700 mb-2">تفاصيل الطلبية *</label>
-                <textarea id="orderItems" placeholder="مثال: 2 بيتزا مارغريتا + 1 كولا" rows="2" class="w-full p-3 border rounded-xl mb-3 outline-none focus:ring-2 ring-blue-300 text-sm resize-none"></textarea>
 
                 <label class="block text-sm font-bold text-gray-700 mb-2">قيمة الطلبية (د.ل) *</label>
                 <input type="number" min="0" id="orderPrice" placeholder="مثال: 25" class="w-full p-3 border rounded-xl mb-3 outline-none focus:ring-2 ring-blue-300 text-sm">
@@ -609,7 +608,8 @@
             const phone = details.phone;
             const userData = {
                 id: phone,
-                name: googleUser.displayName || 'متجر',
+                name: details.storeName || googleUser.displayName || 'متجر',
+                storeName: details.storeName || '',
                 email: googleUser.email || '',
                 phone,
                 role: details.role,
@@ -778,6 +778,13 @@
                 alert('⚠️ الرجاء اختيار منطقة العمل');
                 return;
             }
+            if (selectedRegRole === 'client') {
+                const storeName = document.getElementById('storeNameInput').value.trim();
+                if (!storeName) {
+                    alert('⚠️ الرجاء إدخال اسم المتجر/المطعم');
+                    return;
+                }
+            }
             if (!/^09\d{8}$/.test(phone)) {
                 alert('⚠️ رقم الهاتف غير صحيح. استخدم صيغة 0912345678');
                 return;
@@ -794,6 +801,7 @@
         window.requestRegistrationCode = async () => {
             const name = document.getElementById('regName').value.trim();
             const phone = document.getElementById('regPhone').value.trim().replace(/\s/g, '');
+            const storeName = selectedRegRole === 'client' ? document.getElementById('storeNameInput').value.trim() : '';
 
             const existingSnap = await get(ref(db, 'pending_codes/' + phone));
             if (existingSnap.exists()) {
@@ -818,8 +826,11 @@
 
             try {
                 await set(ref(db, 'pending_codes/' + phone), {
-                    name, phone, role: selectedRegRole,
-                    type: 'register', status: 'pending',
+                    name: storeName || name,
+                    phone,
+                    role: selectedRegRole,
+                    type: 'register',
+                    status: 'pending',
                     requestedAt: Date.now()
                 });
 
@@ -872,6 +883,7 @@
             const name = document.getElementById('regName').value.trim();
             const phone = verifiedPhone;
             const area = document.getElementById('regArea').value;
+            const storeName = selectedRegRole === 'client' ? document.getElementById('storeNameInput').value.trim() : '';
 
             if (!phone) {
                 alert('⚠️ يجب التحقق من الرمز أولاً');
@@ -880,6 +892,10 @@
             }
             if (!area) {
                 alert('⚠️ يجب اختيار منطقة العمل');
+                return;
+            }
+            if (selectedRegRole === 'client' && !storeName) {
+                alert('⚠️ يجب إدخال اسم المتجر/المطعم');
                 return;
             }
             if (!password || password.length < 6) {
@@ -901,15 +917,17 @@
                 try { storeLogoB64 = await compressImageToBase64(logoFile); } catch (e) { console.warn('Logo compress error:', e); }
             }
 
+            const role = selectedRegRole || pendingData.role || 'client';
             const userData = {
                 id: phone,
-                name: name || pendingData.name || '',
+                name: role === 'client' ? storeName : (name || pendingData.name || ''),
+                storeName: role === 'client' ? storeName : '',
                 phone,
-                role: selectedRegRole || pendingData.role || 'client',
+                role,
                 passwordHash,
                 area,
                 storeLogoB64,
-                status: (selectedRegRole || pendingData.role) === 'driver' ? 'pending' : 'approved',
+                status: role === 'driver' ? 'pending' : 'approved',
                 isActive: true,
                 createdAt: Date.now()
             };
@@ -1153,22 +1171,20 @@
         window.submitOrder = () => {
             if (currentUser.status === 'disabled') { alert('⚠️ حسابك معطل.'); return; }
             if (!currentUser.area) { alert('⚠️ يجب تحديد منطقة العمل أولاً.'); return; }
-            const items = document.getElementById('orderItems').value.trim();
             const price = document.getElementById('orderPrice').value.trim();
             const area = document.getElementById('orderArea').value;
             const prepay = document.getElementById('orderPrepay').checked;
             const desc = document.getElementById('orderDesc').value.trim();
 
-            if (!items || !price || !area) {
-                return alert('أدخل تفاصيل الطلبية وقيمتها ومنطقة الزبون.');
+            if (!price || !area) {
+                return alert('أدخل قيمة الطلبية ومنطقة الزبون.');
             }
 
             push(ref(db, 'orders'), {
                 clientId: currentUser.id,
-                clientName: currentUser.name,
+                clientName: currentUser.storeName || currentUser.name,
                 clientPhone: currentUser.phone,
                 area,
-                items,
                 price,
                 prepay,
                 desc: desc || '',
@@ -1180,7 +1196,6 @@
                 completed: false,
                 cancelled: false
             }).then(() => {
-                document.getElementById('orderItems').value = '';
                 document.getElementById('orderPrice').value = '';
                 document.getElementById('orderArea').value = '';
                 document.getElementById('orderPrepay').checked = false;
@@ -1243,8 +1258,9 @@
                 </div>
                 <div class="mt-4 text-sm text-slate-600 bg-blue-50 rounded-xl p-3">
                     <b class="block text-blue-800 mb-1">تفاصيل الطلب</b>
-                    ${escapeHtml(order.items || '')}<br>
-                    <span class="text-xs">${escapeHtml(order.area || '')} · ${parseFloat(order.price) || 0} د.ل ${order.prepay ? '· 💰 التسديد قبل الاستلام' : ''}</span>
+                    ${parseFloat(order.price) || 0} د.ل ${order.prepay ? '· 💰 التسديد قبل الاستلام' : ''}
+                    ${order.desc ? `<div class="mt-1 text-xs"><i class="fa fa-sticky-note ml-1"></i>${escapeHtml(order.desc)}</div>` : ''}
+                    <div class="text-xs mt-1">${escapeHtml(order.area || '')}</div>
                 </div>`;
             const modal = document.getElementById('driverDetailsModal');
             modal.classList.remove('hidden');
@@ -1330,7 +1346,7 @@
                     if (o.status !== 'open' && o.driverId !== currentUser.id) continue;
                     if (o.status === 'open' && (!currentUser.isActive || currentUser.status !== 'approved')) continue;
                 }
-                if (query && !(o.area?.toLowerCase().includes(query) || o.clientName?.toLowerCase().includes(query) || o.items?.toLowerCase().includes(query))) continue;
+                if (query && !(o.area?.toLowerCase().includes(query) || o.clientName?.toLowerCase().includes(query) || o.desc?.toLowerCase().includes(query))) continue;
 
                 count++;
                 const isDriver = currentUser.role === 'driver';
@@ -1364,7 +1380,6 @@
                             ${o.prepay ? '<span class="prepay-badge">💰 التسديد قبل الاستلام</span>' : ''}
                             ${isCompleted ? '<span class="status-badge status-completed">✅ مكتمل</span>' : isAccepted ? '<span class="status-badge status-accepted">🟡 قيد التنفيذ</span>' : isOpen ? '<span class="status-badge status-open">🔵 مفتوح</span>' : ''}
                         </div>
-                        <div class="mb-2 font-bold text-gray-800">${escapeHtml(o.items || '')}</div>
                         ${o.desc ? `<div class="text-sm text-gray-500 mb-2"><i class="fa fa-sticky-note ml-1"></i>${escapeHtml(o.desc)}</div>` : ''}
                         <div class="flex items-center justify-between mb-3">
                             <div class="text-sm text-gray-500">
@@ -1435,7 +1450,7 @@
             await update(ref(db, 'chats/' + activeChatId + '/metadata'), {
                 lastMessage: text,
                 lastUpdate: Date.now(),
-                [`name_${currentUser.id}`]: currentUser.name,
+                [`name_${currentUser.id}`]: currentUser.storeName || currentUser.name,
                 [`name_${activeReceiverId}`]: document.getElementById('chatPartnerName').innerText
             });
         };
@@ -1491,7 +1506,7 @@
                         currentUser = { ...fresh, id: currentUser.id };
                         localStorage.setItem('mahata_user', JSON.stringify(currentUser));
                         updateStatusUI(currentUser.status, currentUser.role);
-                        document.getElementById('profileName').innerText = currentUser.name || '';
+                        document.getElementById('profileName').innerText = currentUser.storeName || currentUser.name || '';
                         document.getElementById('profilePhoneNum').innerText = currentUser.phone || '';
                         document.getElementById('profileArea').innerText = currentUser.area || 'غير محددة';
 
