@@ -82,16 +82,28 @@
                     <button id="googleSignInBtn" onclick="startGoogleSignIn()" class="w-full bg-white border border-gray-300 text-gray-800 py-3.5 rounded-xl font-bold hover:bg-gray-50 transition flex items-center justify-center gap-3">
                         <span class="text-xl font-black text-blue-600">G</span> المتابعة باستخدام Google
                     </button>
-                    <p class="text-center text-xs text-gray-400 mt-3">بعد تسجيل Google سنطلب رقم هاتفك كتابيًا دون رمز تأكيد.</p>
+                    <p class="text-center text-xs text-gray-400 mt-3">بعد تسجيل Google سنطلب منك إدخال اسمك يدوياً ورقم هاتفك.</p>
                 </div>
 
                 <div id="googlePhoneStep" class="hidden-section">
                     <div class="bg-green-50 border border-green-100 rounded-xl p-3 mb-4 text-sm text-green-800">
-                        <i class="fa fa-check-circle ml-1"></i> تم تسجيل الدخول عبر Google. أدخل رقم هاتفك للمتابعة.
+                        <i class="fa fa-check-circle ml-1"></i> تم تسجيل الدخول عبر Google. أكمل بياناتك يدوياً.
                     </div>
-                    <label for="googlePhone" class="block text-sm font-bold text-gray-700 mb-2">رقم الهاتف</label>
+                    <label for="googleName" class="block text-sm font-bold text-gray-700 mb-2">الاسم (يدوياً) *</label>
+                    <input type="text" id="googleName" placeholder="اكتب اسمك أو اسم متجرك" class="w-full p-4 border rounded-xl mb-3 outline-none focus:ring-2 ring-blue-500">
+                    <label for="googlePhone" class="block text-sm font-bold text-gray-700 mb-2">رقم الهاتف *</label>
                     <input type="tel" id="googlePhone" inputmode="tel" placeholder="مثال: 0912345678" class="w-full p-4 border rounded-xl mb-4 outline-none focus:ring-2 ring-blue-500">
-                    <button onclick="continueWithPhone()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition">متابعة</button>
+                    <div id="googleStoreAreaSection" class="hidden-section mb-4">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">منطقة العمل *</label>
+                        <select id="googleStoreArea" class="w-full p-3 border rounded-xl mb-3">
+                            <option value="">-- اختر المنطقة --</option>
+                        </select>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">شعار المتجر/المطعم (اختياري)</label>
+                        <input id="googleStoreLogoInput" type="file" accept="image/*" onchange="previewGoogleLogo(this)" class="w-full text-sm mb-2">
+                        <img id="googleStoreLogoPreview" class="hidden w-24 h-24 object-contain rounded-xl mb-3 border">
+                    </div>
+                    <button id="googleContinueBtn" onclick="continueWithPhone()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition">متابعة</button>
+                    <button id="googleCompleteStoreBtn" onclick="completeGoogleStoreRegistration()" class="hidden-section w-full bg-green-600 text-white py-4 rounded-xl font-bold hover:bg-green-700 transition mt-3">إتمام التسجيل</button>
                 </div>
 
                 <div id="driverSignupStep" class="hidden-section mt-4">
@@ -101,7 +113,7 @@
                     <input id="vehicleModel" type="text" placeholder="نوع المركبة وموديلها" class="w-full p-3 border rounded-xl mb-3">
                     <input id="vehicleColor" type="text" placeholder="لون المركبة" class="w-full p-3 border rounded-xl mb-3">
                     <input id="vehiclePlate" type="text" placeholder="رقم لوحة المركبة" class="w-full p-3 border rounded-xl mb-4">
-                    <label class="block text-sm font-bold text-gray-700 mb-2">منطقة العمل</label>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">منطقة العمل *</label>
                     <select id="driverRegArea" class="w-full p-3 border rounded-xl mb-4">
                         <option value="">-- اختر المنطقة --</option>
                     </select>
@@ -383,6 +395,35 @@
                 <div id="profileStoreLogoWrap" class="hidden mb-5">
                     <img id="profileStoreLogo" class="w-32 h-32 object-contain mx-auto rounded-2xl border bg-white" alt="شعار المتجر">
                 </div>
+
+                <div id="editProfileSection" class="hidden-section text-right bg-slate-50 rounded-xl p-4 mb-5">
+                    <h3 class="font-bold text-gray-800 mb-3 text-center">
+                        <i class="fa fa-edit text-blue-500 ml-1"></i> تعديل بيانات الحساب
+                    </h3>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">الاسم / اسم المتجر</label>
+                    <input type="text" id="editName" class="w-full p-3 border rounded-xl mb-3 outline-none focus:ring-2 ring-blue-300 text-sm">
+                    <label class="block text-sm font-bold text-gray-700 mb-2">منطقة العمل</label>
+                    <select id="editArea" class="w-full p-3 border rounded-xl mb-3 outline-none focus:ring-2 ring-blue-300 text-sm">
+                        <option value="">-- اختر المنطقة --</option>
+                    </select>
+                    <div id="editStoreLogoSection" class="hidden-section mb-3">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">شعار المتجر/المطعم</label>
+                        <input id="editStoreLogoInput" type="file" accept="image/*" onchange="previewEditLogo(this)" class="w-full text-sm mb-2">
+                        <img id="editStoreLogoPreview" class="hidden w-24 h-24 object-contain rounded-xl mb-2 border">
+                    </div>
+                    <div id="editVehicleSection" class="hidden-section mb-3">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">نوع المركبة</label>
+                        <input type="text" id="editVehicleModel" class="w-full p-3 border rounded-xl mb-2 outline-none focus:ring-2 ring-blue-300 text-sm">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">لون المركبة</label>
+                        <input type="text" id="editVehicleColor" class="w-full p-3 border rounded-xl mb-2 outline-none focus:ring-2 ring-blue-300 text-sm">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">رقم اللوحة</label>
+                        <input type="text" id="editVehiclePlate" class="w-full p-3 border rounded-xl mb-2 outline-none focus:ring-2 ring-blue-300 text-sm">
+                    </div>
+                    <button onclick="saveAccountChanges()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition">
+                        <i class="fa fa-save ml-2"></i> حفظ التعديلات
+                    </button>
+                </div>
+
                 <hr class="mb-6">
                 <button onclick="logout()" class="w-full text-red-500 font-bold py-3 rounded-xl border border-red-100 hover:bg-red-50 transition">
                     <i class="fa fa-sign-out ml-2"></i> تسجيل الخروج
@@ -478,6 +519,7 @@
         let activeReceiverId = null;
         let verifiedPhone = null;
         let forgotVerifiedPhone = null;
+        let editLogoB64Temp = null;
 
         window.togglePassword = (inputId, icon) => {
             const input = document.getElementById(inputId);
@@ -515,7 +557,7 @@
 
         function populateAreaSelects() {
             const areas = Object.values(allAreas || {}).map(a => a.name);
-            document.querySelectorAll('#regArea, #orderArea, #driverRegArea, #driverAreaSelect').forEach(sel => {
+            document.querySelectorAll('#regArea, #orderArea, #driverRegArea, #driverAreaSelect, #googleStoreArea, #editArea').forEach(sel => {
                 if (!sel) return;
                 const current = sel.value;
                 sel.innerHTML = '<option value="">-- اختر المنطقة --</option>' + areas.map(a => `<option value="${a}">${a}</option>`).join('');
@@ -553,17 +595,9 @@
                         return;
                     }
                 }
-                const uidProfile = await get(ref(db, 'users/' + googleUser.uid));
-                if (uidProfile.exists()) {
-                    const user = uidProfile.val();
-                    user.id = googleUser.uid;
-                    localStorage.setItem('mahata_user', JSON.stringify(user));
-                    location.reload();
-                    return;
-                }
                 document.getElementById('googleRolePicker').classList.add('hidden-section');
                 document.getElementById('googlePhoneStep').classList.remove('hidden-section');
-                document.getElementById('googlePhone').focus();
+                document.getElementById('googleName').focus();
             } catch (error) {
                 const message = error.code === 'auth/unauthorized-domain'
                     ? 'اسم نطاق الصفحة غير مضاف إلى النطاقات المعتمدة في Firebase Authentication.'
@@ -575,9 +609,27 @@
             }
         };
 
+        window.previewGoogleLogo = (input) => {
+            const file = input.files?.[0];
+            const preview = document.getElementById('googleStoreLogoPreview');
+            if (!file) return;
+            preview.src = URL.createObjectURL(file);
+            preview.classList.remove('hidden');
+        };
+
+        window.previewEditLogo = (input) => {
+            const file = input.files?.[0];
+            const preview = document.getElementById('editStoreLogoPreview');
+            if (!file) return;
+            preview.src = URL.createObjectURL(file);
+            preview.classList.remove('hidden');
+        };
+
         window.continueWithPhone = async () => {
             if (!googleUser) return alert('ابدأ بتسجيل الدخول عبر Google أولًا.');
+            const manualName = document.getElementById('googleName').value.trim();
             const phone = document.getElementById('googlePhone').value.trim().replace(/\s/g, '');
+            if (!manualName) return alert('أدخل الاسم يدوياً.');
             if (!/^09\d{8}$/.test(phone)) return alert('أدخل رقم هاتف صحيحًا بصيغة 0912345678.');
             try {
                 const existing = await get(ref(db, 'users/' + phone));
@@ -592,15 +644,45 @@
                     return alert('هذا الرقم مرتبط بحساب موجود. سجّل الدخول إلى الحساب المرتبط أو تواصل مع الإدارة.');
                 }
                 const phoneStep = document.getElementById('googlePhoneStep');
-                phoneStep.classList.add('hidden-section');
+                phoneStep.dataset.phone = phone;
+                phoneStep.dataset.name = manualName;
                 if (selectedGoogleRole === 'driver') {
-                    phoneStep.dataset.phone = phone;
+                    phoneStep.classList.add('hidden-section');
                     document.getElementById('driverSignupStep').classList.remove('hidden-section');
+                    document.getElementById('driverSignupStep').dataset.name = manualName;
                 } else {
-                    await saveGoogleAccount({ phone, role: 'client', status: 'approved', area: '' });
+                    // مزود خدمة: نطلب المنطقة والشعار
+                    document.getElementById('googleStoreAreaSection').classList.remove('hidden-section');
+                    document.getElementById('googleContinueBtn').classList.add('hidden-section');
+                    document.getElementById('googleCompleteStoreBtn').classList.remove('hidden-section');
                 }
             } catch (error) {
                 alert('تعذّر حفظ رقم الهاتف: ' + error.message);
+            }
+        };
+
+        window.completeGoogleStoreRegistration = async () => {
+            const phoneStep = document.getElementById('googlePhoneStep');
+            const phone = phoneStep.dataset.phone;
+            const manualName = phoneStep.dataset.name;
+            const area = document.getElementById('googleStoreArea').value;
+            if (!area) return alert('اختر منطقة العمل.');
+            let storeLogoB64 = null;
+            const logoFile = document.getElementById('googleStoreLogoInput')?.files?.[0];
+            if (logoFile) {
+                try { storeLogoB64 = await compressImageToBase64(logoFile); } catch (e) { console.warn('Logo compress error:', e); }
+            }
+            try {
+                await saveGoogleAccount({
+                    phone,
+                    role: 'client',
+                    status: 'approved',
+                    area,
+                    storeName: manualName,
+                    storeLogoB64
+                });
+            } catch (error) {
+                alert('تعذّر إتمام التسجيل: ' + error.message);
             }
         };
 
@@ -608,7 +690,7 @@
             const phone = details.phone;
             const userData = {
                 id: phone,
-                name: details.storeName || googleUser.displayName || 'متجر',
+                name: details.storeName || details.name || 'متجر',
                 storeName: details.storeName || '',
                 email: googleUser.email || '',
                 phone,
@@ -684,13 +766,14 @@
         window.submitDriverApplication = async () => {
             if (!googleUser) return alert('سجّل الدخول إلى Google أولًا.');
             const phone = document.getElementById('googlePhoneStep').dataset.phone;
+            const manualName = document.getElementById('googlePhoneStep').dataset.name;
             const model = document.getElementById('vehicleModel').value.trim();
             const color = document.getElementById('vehicleColor').value.trim();
             const plate = document.getElementById('vehiclePlate').value.trim();
             const area = document.getElementById('driverRegArea').value;
             const driverFile = document.getElementById('driverPhotoInput').files?.[0];
             const carFile = document.getElementById('carPhotoInput').files?.[0];
-            if (!phone || !model || !color || !plate || !area || !driverFile || !carFile) {
+            if (!phone || !manualName || !model || !color || !plate || !area || !driverFile || !carFile) {
                 return alert('أكمل بيانات المركبة والمنطقة وارفع صورتك وصورة المركبة.');
             }
             const button = document.getElementById('driverSubmitBtn');
@@ -703,6 +786,7 @@
                 ]);
                 await saveGoogleAccount({
                     phone,
+                    name: manualName,
                     role: 'driver',
                     status: 'pending',
                     area,
@@ -1094,6 +1178,32 @@
                 }
             }
             if (page === 'inbox') loadInbox();
+            if (page === 'profile') {
+                // تحميل بيانات التعديل
+                document.getElementById('editName').value = currentUser.storeName || currentUser.name || '';
+                document.getElementById('editArea').value = currentUser.area || '';
+                if (currentUser.role === 'client') {
+                    document.getElementById('editStoreLogoSection').classList.remove('hidden-section');
+                    document.getElementById('editVehicleSection').classList.add('hidden-section');
+                    if (currentUser.storeLogoB64) {
+                        document.getElementById('editStoreLogoPreview').src = currentUser.storeLogoB64;
+                        document.getElementById('editStoreLogoPreview').classList.remove('hidden');
+                    }
+                } else {
+                    document.getElementById('editStoreLogoSection').classList.add('hidden-section');
+                    document.getElementById('editVehicleSection').classList.remove('hidden-section');
+                    document.getElementById('editVehicleModel').value = currentUser.vehicleModel || '';
+                    document.getElementById('editVehicleColor').value = currentUser.vehicleColor || '';
+                    document.getElementById('editVehiclePlate').value = currentUser.vehiclePlate || '';
+                }
+                // إظهار قسم التعديل فقط إذا كان الحساب موافقاً عليه
+                const editSection = document.getElementById('editProfileSection');
+                if (currentUser.status === 'approved') {
+                    editSection.classList.remove('hidden-section');
+                } else {
+                    editSection.classList.add('hidden-section');
+                }
+            }
         };
 
         function updateStatusUI(status, role) {
@@ -1125,6 +1235,54 @@
                 clientControls.classList.remove('hidden-section');
             }
         }
+
+        window.saveAccountChanges = async () => {
+            if (!currentUser) return;
+            const newName = document.getElementById('editName').value.trim();
+            const newArea = document.getElementById('editArea').value;
+            if (!newName) return alert('⚠️ أدخل الاسم');
+            if (!newArea) return alert('⚠️ اختر المنطقة');
+
+            const updates = {
+                area: newArea
+            };
+            if (currentUser.role === 'client') {
+                updates.storeName = newName;
+                updates.name = newName;
+                const logoFile = document.getElementById('editStoreLogoInput')?.files?.[0];
+                if (logoFile) {
+                    try {
+                        updates.storeLogoB64 = await compressImageToBase64(logoFile);
+                    } catch (e) {
+                        return alert('تعذّر معالجة الشعار: ' + e.message);
+                    }
+                }
+            } else {
+                updates.name = newName;
+                updates.vehicleModel = document.getElementById('editVehicleModel').value.trim();
+                updates.vehicleColor = document.getElementById('editVehicleColor').value.trim();
+                updates.vehiclePlate = document.getElementById('editVehiclePlate').value.trim();
+            }
+
+            try {
+                await update(ref(db, 'users/' + currentUser.id), updates);
+                if (currentUser.role === 'driver') {
+                    await update(ref(db, 'public_drivers/' + currentUser.id), {
+                        name: updates.name,
+                        area: updates.area,
+                        vehicleModel: updates.vehicleModel,
+                        vehicleColor: updates.vehicleColor,
+                        vehiclePlate: updates.vehiclePlate
+                    });
+                }
+                currentUser = { ...currentUser, ...updates };
+                localStorage.setItem('mahata_user', JSON.stringify(currentUser));
+                alert('✅ تم حفظ التعديلات');
+                location.reload();
+            } catch (err) {
+                alert('❌ خطأ: ' + err.message);
+            }
+        };
 
         window.toggleDriverActivity = async () => {
             if (!currentUser || currentUser.role !== 'driver') return;
